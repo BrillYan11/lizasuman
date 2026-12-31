@@ -6,6 +6,7 @@ import {
   calculateCartTotal,
   checkSpamGuard,
   countCartItems,
+  getStaffNavAccess,
   nextOrderStatus,
   removeFromCart,
   updateCartQuantity,
@@ -129,4 +130,11 @@ test('auth, product, and spam guard validation', () => {
   assert.ok(checkSpamGuard('http://spam.bot', 0, 10000));
   assert.ok(checkSpamGuard('', 9000, 10000, 2500));
   assert.equal(checkSpamGuard('', 7000, 10000, 2500), null);
+});
+
+test('staff navigation is hidden for guests and customers, visible for delivery and vendor', () => {
+  assert.deepEqual(getStaffNavAccess(null), { showDelivery: false, showVendor: false });
+  assert.deepEqual(getStaffNavAccess('customer'), { showDelivery: false, showVendor: false });
+  assert.deepEqual(getStaffNavAccess('delivery'), { showDelivery: true, showVendor: false });
+  assert.deepEqual(getStaffNavAccess('vendor'), { showDelivery: true, showVendor: true });
 });

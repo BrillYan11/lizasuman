@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts } from '../constants/Colors';
 
 interface Props {
   address: string;
@@ -66,14 +66,15 @@ export function DeliveryForm({
 
 const styles = StyleSheet.create({
   container: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '600', color: Colors.text, marginTop: 6 },
+  label: { fontFamily: Fonts.body, fontSize: 13, fontWeight: '600', color: Colors.text, marginTop: 6 },
   input: {
+    fontFamily: Fonts.body,
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     fontSize: 14,
     color: Colors.text,
   },

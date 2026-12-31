@@ -12,6 +12,7 @@ import { ProductCard } from '../components/ProductCard';
 import { Colors, Fonts } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
+import { getStaffNavAccess } from '../lib/orderLogic';
 import { DEMO_PRODUCTS, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Product } from '../lib/types';
 
@@ -19,6 +20,7 @@ export default function CatalogScreen() {
   const router = useRouter();
   const { items, addItem, count, total } = useCart();
   const { session, profile } = useAuth();
+  const { showDelivery, showVendor } = getStaffNavAccess(session ? profile?.role : null);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,12 +70,16 @@ export default function CatalogScreen() {
                 <Pressable style={styles.navLink} onPress={() => router.push('/orders')}>
                   <Text style={styles.navLinkText}>Orders</Text>
                 </Pressable>
-                <Pressable style={styles.navLink} onPress={() => router.push('/delivery')}>
-                  <Text style={styles.navLinkText}>Delivery</Text>
-                </Pressable>
-                <Pressable style={styles.navLink} onPress={() => router.push('/vendor')}>
-                  <Text style={styles.navLinkText}>Vendor</Text>
-                </Pressable>
+                {showDelivery ? (
+                  <Pressable style={styles.navLink} onPress={() => router.push('/delivery')}>
+                    <Text style={styles.navLinkText}>Delivery</Text>
+                  </Pressable>
+                ) : null}
+                {showVendor ? (
+                  <Pressable style={styles.navLink} onPress={() => router.push('/vendor')}>
+                    <Text style={styles.navLinkText}>Vendor</Text>
+                  </Pressable>
+                ) : null}
               </View>
             </View>
 

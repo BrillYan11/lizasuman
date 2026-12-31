@@ -128,6 +128,16 @@ export function checkSpamGuard(
   return null;
 }
 
+export function getStaffNavAccess(role?: string | null): {
+  showDelivery: boolean;
+  showVendor: boolean;
+} {
+  return {
+    showDelivery: role === 'delivery' || role === 'vendor',
+    showVendor: role === 'vendor',
+  };
+}
+
 export function buildOrderPayload(
   customerId: string,
   items: CartItem[],

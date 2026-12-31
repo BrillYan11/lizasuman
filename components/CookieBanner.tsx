@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts } from '../constants/Colors';
 import { getCookieConsent, initAnalytics, setCookieConsent } from '../lib/analytics';
 
 export function CookieBanner() {
@@ -28,10 +28,10 @@ export function CookieBanner() {
   return (
     <View style={styles.wrapper} accessibilityRole="region" accessibilityLabel="Cookie preferences">
       <Text style={styles.text}>
-        We use essential storage for sign-in and your cart, plus optional privacy-friendly
+        We use essential storage for sign-in and your bag, plus optional privacy-friendly
         analytics.{' '}
         <Text style={styles.link} onPress={() => router.push('/privacy')}>
-          Privacy Policy
+          Privacy policy
         </Text>
       </Text>
       <View style={styles.actions}>
@@ -40,7 +40,7 @@ export function CookieBanner() {
           accessibilityRole="button"
           onPress={() => choose('essential')}
         >
-          <Text style={styles.secondaryText}>Essential Only</Text>
+          <Text style={styles.secondaryText}>Essential only</Text>
         </Pressable>
         <Pressable
           style={styles.primaryBtn}
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 6,
   },
-  text: { fontSize: 13, lineHeight: 19, color: Colors.text },
+  text: { fontFamily: Fonts.body, fontSize: 13, lineHeight: 19, color: Colors.text },
   link: { color: Colors.primaryDark, fontWeight: '700', textDecorationLine: 'underline' },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   secondaryBtn: {
@@ -84,12 +84,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
   },
-  secondaryText: { color: Colors.primaryDark, fontWeight: '600', fontSize: 13 },
+  secondaryText: { fontFamily: Fonts.body, color: Colors.primaryDark, fontWeight: '600', fontSize: 13 },
   primaryBtn: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
   },
-  primaryText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
+  primaryText: { fontFamily: Fonts.body, color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
 });

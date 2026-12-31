@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Colors, Fonts, formatStatusLabel } from '../constants/Colors';
-import { validateProductInput } from '../lib/orderLogic';
+import { useAuth } from '../hooks/useAuth';
+import { getStaffNavAccess, validateProductInput } from '../lib/orderLogic';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { OrderRecord, Product } from '../lib/types';
 
 export default function VendorPanelScreen() {
+  const router = useRouter();
+  const { session, profile } = useAuth();
+  const { showVendor } = getStaffNavAccess(session ? profile?.role : null);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [name, setName] = useState('');
@@ -14,7 +19,7 @@ export default function VendorPanelScreen() {
   const [error, setError] = useState<string | null>(null);
 
   async function loadAll() {
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || !showVendor) return;
     const [p, o] = await Promise.all([
       supabase.from('products').select('*').order('name'),
       supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(20),
@@ -27,7 +32,7 @@ export default function VendorPanelScreen() {
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [showVendor]);
 
   async function addProduct() {
     setError(null);
@@ -70,9 +75,21 @@ export default function VendorPanelScreen() {
     );
   }
 
+  if (!showVendor) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.heading}>Vendor access required</Text>
+        <Text style={styles.muted}>Sign in with a vendor account to manage inventory and orders.</Text>
+        <Pressable style={[styles.btn, { marginTop: 12 }]} onPress={() => router.push('/auth')}>
+          <Text style={styles.btnText}>Sign in</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>Add Suman Product</Text>
+      <Text style={styles.heading}>Add suman product</Text>
       <TextInput style={styles.input} placeholder="Name" value={name} onChangeText={setName} />
       <View style={styles.row}>
         <TextInput
@@ -91,7 +108,7 @@ export default function VendorPanelScreen() {
         />
       </View>
       <Pressable style={styles.btn} onPress={addProduct}>
-        <Text style={styles.btnText}>Add Product</Text>
+        <Text style={styles.btnText}>Add product</Text>
       </Pressable>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -101,7 +118,7 @@ export default function VendorPanelScreen() {
         <View key={p.id} style={styles.card}>
           <Text style={styles.bold}>{p.name}</Text>
           <Text style={styles.muted}>
-            ₱{Number(p.price).toFixed(2)} | Stock: {p.stock_quantity}
+            ₱{Number(p.price).toFixed(2)} ({p.stock_quantity} in stock)
           </Text>
         </View>
       ))}
@@ -110,13 +127,12 @@ export default function VendorPanelScreen() {
       {orders.map((o) => (
         <View key={o.id} style={styles.card}>
           <View style={styles.orderTop}>
-            <Text style={styles.bold}>
-              Order #{o.id.slice(0, 8)} · ₱{Number(o.total_price).toFixed(2)}
-            </Text>
+            <Text style={styles.bold}>Order #{o.id.slice(0, 8)}</Text>
             <View style={styles.pill}>
               <Text style={styles.pillText}>{formatStatusLabel(o.status)}</Text>
             </View>
           </View>
+          <Text style={styles.price}>₱{Number(o.total_price).toFixed(2)}</Text>
           <Text style={styles.muted}>{o.delivery_address}</Text>
           {o.status === 'pending' ? (
             <View style={styles.row}>
@@ -201,5 +217,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   bold: { fontWeight: '700', color: Colors.text, fontSize: 15 },
+  price: { fontWeight: '700', color: Colors.accent, fontSize: 14 },
   muted: { color: Colors.muted, fontSize: 13 },
 });

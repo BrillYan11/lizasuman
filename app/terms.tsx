@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts } from '../constants/Colors';
 
 export default function TermsScreen() {
   return (
@@ -45,8 +45,8 @@ export default function TermsScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: 20, gap: 10, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  title: { fontSize: 24, fontWeight: '800', color: Colors.text },
-  updated: { fontSize: 13, color: Colors.muted, marginBottom: 8 },
-  heading: { fontSize: 16, fontWeight: '700', color: Colors.primaryDark, marginTop: 10 },
-  body: { fontSize: 14, lineHeight: 21, color: Colors.text },
+  title: { fontFamily: Fonts.display, fontSize: 24, fontWeight: '700', color: Colors.text },
+  updated: { fontFamily: Fonts.body, fontSize: 13, color: Colors.muted, marginBottom: 8 },
+  heading: { fontFamily: Fonts.display, fontSize: 17, fontWeight: '700', color: Colors.primaryDark, marginTop: 10 },
+  body: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 21, color: Colors.text },
 });

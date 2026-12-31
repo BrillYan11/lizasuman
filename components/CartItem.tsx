@@ -17,7 +17,7 @@ export function CartItem({ item, onChangeQuantity, onRemove }: Props) {
       <View style={styles.info}>
         <Text style={styles.name}>{item.product.name}</Text>
         <Text style={styles.sub}>
-          ₱{Number(item.product.price).toFixed(2)} each · Subtotal ₱{subtotal.toFixed(2)}
+          ₱{Number(item.product.price).toFixed(2)} × {item.quantity} = ₱{subtotal.toFixed(2)}
         </Text>
       </View>
       <View style={styles.controls}>

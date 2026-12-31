@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts } from '../constants/Colors';
 
 export default function NotFoundScreen() {
   const router = useRouter();
@@ -32,9 +32,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
   },
-  code: { fontSize: 48, fontWeight: '800', color: Colors.primary },
-  title: { fontSize: 22, fontWeight: '700', color: Colors.text },
-  subtitle: { fontSize: 14, color: Colors.muted, textAlign: 'center', maxWidth: 320 },
+  code: { fontFamily: Fonts.display, fontSize: 48, fontWeight: '700', color: Colors.primary },
+  title: { fontFamily: Fonts.display, fontSize: 22, fontWeight: '700', color: Colors.text },
+  subtitle: { fontFamily: Fonts.body, fontSize: 14, color: Colors.muted, textAlign: 'center', maxWidth: 320 },
   btn: {
     marginTop: 8,
     backgroundColor: Colors.primary,

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { checkSpamGuard, validateAuthInput } from '../lib/orderLogic';
 import type { UserRole } from '../lib/types';
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     maxWidth: 460,
     alignSelf: 'center',
   },
-  heading: { fontSize: 22, fontWeight: '700', color: Colors.text },
+  heading: { fontFamily: Fonts.display, fontSize: 22, fontWeight: '700', color: Colors.text },
   info: { fontSize: 15, color: Colors.muted },
   tabs: { flexDirection: 'row', gap: 8, marginBottom: 4 },
   tab: {

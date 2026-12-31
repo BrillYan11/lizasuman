@@ -1,16 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Colors, Fonts, formatStatusLabel } from '../constants/Colors';
-import { nextOrderStatus } from '../lib/orderLogic';
+import { useAuth } from '../hooks/useAuth';
+import { getStaffNavAccess, nextOrderStatus } from '../lib/orderLogic';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { OrderRecord, OrderStatus } from '../lib/types';
 
 export default function DeliveryDashboardScreen() {
+  const router = useRouter();
+  const { session, profile } = useAuth();
+  const { showDelivery } = getStaffNavAccess(session ? profile?.role : null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   async function fetchOrders() {
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || !showDelivery) return;
     const { data, error: err } = await supabase
       .from('orders')
       .select('*')
@@ -22,7 +27,7 @@ export default function DeliveryDashboardScreen() {
 
   useEffect(() => {
     fetchOrders();
-  }, []);
+  }, [showDelivery]);
 
   async function advance(order: OrderRecord) {
     const next = nextOrderStatus(order.status);
@@ -47,6 +52,18 @@ export default function DeliveryDashboardScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>Connect Supabase in .env to manage deliveries.</Text>
+      </View>
+    );
+  }
+
+  if (!showDelivery) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.title}>Delivery access required</Text>
+        <Text style={styles.muted}>Sign in with a delivery or vendor account to view active deliveries.</Text>
+        <Pressable style={[styles.btn, { marginTop: 14 }]} onPress={() => router.push('/auth')}>
+          <Text style={styles.btnText}>Sign in</Text>
+        </Pressable>
       </View>
     );
   }
