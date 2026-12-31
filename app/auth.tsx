@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors, Fonts } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
@@ -13,6 +13,44 @@ import type { UserRole } from '../lib/types';
 
 const ROLES: UserRole[] = ['customer', 'vendor', 'delivery'];
 
+function EyeIcon({ visible }: { visible: boolean }) {
+  if (Platform.OS === 'web') {
+    return visible ? (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={Colors.muted}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </svg>
+    ) : (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={Colors.muted}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    );
+  }
+  return <Text style={styles.eyeFallback}>{visible ? 'Hide' : 'Show'}</Text>;
+}
+
 export default function AuthScreen() {
   const router = useRouter();
   const { next } = useLocalSearchParams<{ next?: string }>();
@@ -21,6 +59,9 @@ export default function AuthScreen() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [lastName, setLastName] = useState('');
   const [firstName, setFirstName] = useState('');
   const [middleInitial, setMiddleInitial] = useState('');
@@ -76,6 +117,7 @@ export default function AuthScreen() {
       mode,
       email,
       password,
+      confirmPassword: mode === 'signup' ? confirmPassword : undefined,
       lastName,
       firstName,
       middleInitial,
@@ -123,7 +165,10 @@ export default function AuthScreen() {
       <View style={styles.tabs}>
         <Pressable
           style={[styles.tab, mode === 'signin' && styles.tabActive]}
-          onPress={() => setMode('signin')}
+          onPress={() => {
+            setMode('signin');
+            setMessage(null);
+          }}
         >
           <Text style={[styles.tabText, mode === 'signin' && styles.tabTextActive]}>
             Sign in
@@ -131,7 +176,10 @@ export default function AuthScreen() {
         </Pressable>
         <Pressable
           style={[styles.tab, mode === 'signup' && styles.tabActive]}
-          onPress={() => setMode('signup')}
+          onPress={() => {
+            setMode('signup');
+            setMessage(null);
+          }}
         >
           <Text style={[styles.tabText, mode === 'signup' && styles.tabTextActive]}>
             Sign up
@@ -207,13 +255,44 @@ export default function AuthScreen() {
         value={email}
         onChangeText={setEmail}
       />
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
+
+      <View style={styles.passwordWrap}>
+        <TextInput
+          style={[styles.input, styles.passwordInput]}
+          placeholder="Password"
+          secureTextEntry={!showPassword}
+          value={password}
+          onChangeText={setPassword}
+        />
+        <Pressable
+          style={styles.eyeBtn}
+          accessibilityRole="button"
+          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          onPress={() => setShowPassword((prev) => !prev)}
+        >
+          <EyeIcon visible={showPassword} />
+        </Pressable>
+      </View>
+
+      {mode === 'signup' ? (
+        <View style={styles.passwordWrap}>
+          <TextInput
+            style={[styles.input, styles.passwordInput]}
+            placeholder="Confirm password"
+            secureTextEntry={!showConfirmPassword}
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+          />
+          <Pressable
+            style={styles.eyeBtn}
+            accessibilityRole="button"
+            accessibilityLabel={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+            onPress={() => setShowConfirmPassword((prev) => !prev)}
+          >
+            <EyeIcon visible={showConfirmPassword} />
+          </Pressable>
+        </View>
+      ) : null}
 
       {message ? <Text style={styles.message}>{message}</Text> : null}
 
@@ -263,6 +342,27 @@ const styles = StyleSheet.create({
   },
   phonePrefixText: { fontWeight: '700', fontSize: 15, color: Colors.primary },
   phoneInput: { flex: 1 },
+  passwordWrap: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  passwordInput: {
+    paddingRight: 46,
+  },
+  eyeBtn: {
+    position: 'absolute',
+    right: 6,
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+  },
+  eyeFallback: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.muted,
+  },
   input: {
     backgroundColor: Colors.card,
     borderWidth: 1,

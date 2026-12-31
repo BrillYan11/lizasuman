@@ -1,9 +1,30 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { Fonts } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { getStaffNavAccess } from '../lib/orderLogic';
+
+function BackChevronIcon() {
+  if (Platform.OS === 'web') {
+    return (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="15 18 9 12 15 6" />
+      </svg>
+    );
+  }
+  return <Text style={styles.backFallback}>‹</Text>;
+}
 
 export function HeaderBackButton() {
   const router = useRouter();
@@ -20,10 +41,10 @@ export function HeaderBackButton() {
     <Pressable
       style={styles.backBtn}
       accessibilityRole="button"
-      accessibilityLabel="Back to menu"
+      accessibilityLabel="Go back"
       onPress={handleBack}
     >
-      <Text style={styles.backText}>← Back</Text>
+      <BackChevronIcon />
     </Pressable>
   );
 }
@@ -67,16 +88,19 @@ export function RoleHeaderNav() {
 
 const styles = StyleSheet.create({
   backBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginRight: 8,
-    borderRadius: 6,
+    width: 34,
+    height: 34,
+    marginLeft: 8,
+    marginRight: 6,
+    borderRadius: 99,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.14)',
   },
-  backText: {
-    fontFamily: Fonts.body,
+  backFallback: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 22,
+    lineHeight: 24,
     fontWeight: '600',
   },
   navRow: {

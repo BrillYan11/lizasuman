@@ -136,11 +136,23 @@ test('auth, product, and spam guard validation', () => {
       phone: '+639123',
     })
   );
+  assert.ok(
+    validateAuthInput({
+      mode: 'signup',
+      email: 'a@b.com',
+      password: 'secret1',
+      confirmPassword: 'wrong',
+      lastName: 'Cruz',
+      firstName: 'Liza',
+      phone: '+639171234567',
+    })
+  );
   assert.equal(
     validateAuthInput({
       mode: 'signup',
       email: 'a@b.com',
       password: 'secret1',
+      confirmPassword: 'secret1',
       lastName: 'Cruz',
       firstName: 'Liza',
       middleInitial: 'A',

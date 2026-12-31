@@ -106,6 +106,7 @@ export function validateAuthInput(input: {
   mode: 'signin' | 'signup';
   email: string;
   password: string;
+  confirmPassword?: string;
   lastName?: string;
   firstName?: string;
   middleInitial?: string;
@@ -119,6 +120,9 @@ export function validateAuthInput(input: {
     return 'Password must be at least 6 characters.';
   }
   if (input.mode === 'signup') {
+    if (input.confirmPassword !== undefined && input.confirmPassword !== input.password) {
+      return 'Passwords do not match.';
+    }
     if (!input.lastName || input.lastName.trim().length < 2) {
       return 'Last name must be at least 2 characters.';
     }

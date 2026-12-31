@@ -101,7 +101,7 @@ export function ProductCard({ product, inCartQty = 0, isLast = false, onAdd }: P
                 alt={product.name}
                 accessibilityLabel={product.name}
                 style={styles.zoomImage}
-                resizeMode="cover"
+                resizeMode="contain"
               />
             ) : (
               <View style={styles.noImageBox}>
@@ -267,8 +267,8 @@ const styles = StyleSheet.create({
   },
   zoomImage: {
     width: '100%',
-    height: 280,
-    backgroundColor: Colors.primaryTint,
+    height: 320,
+    backgroundColor: Colors.background,
   },
   noImageBox: {
     width: '100%',
