@@ -12,6 +12,9 @@ interface AuthContextValue {
     email: string;
     password: string;
     fullName: string;
+    lastName: string;
+    firstName: string;
+    middleInitial: string;
     phone: string;
     role: UserRole;
   }) => Promise<string | null>;
@@ -28,7 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   async function loadProfile(userId: string) {
     const { data } = await supabase
       .from('profiles')
-      .select('id, full_name, phone, role')
+      .select('*')
       .eq('id', userId)
       .maybeSingle();
     if (data) setProfile(data as Profile);
@@ -68,16 +71,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     email: string;
     password: string;
     fullName: string;
+    lastName: string;
+    firstName: string;
+    middleInitial: string;
     phone: string;
     role: UserRole;
   }): Promise<string | null> {
     if (!isSupabaseConfigured) return 'Configure Supabase keys in .env first.';
+    const mi = params.middleInitial.replace(/[^a-zA-Z]/g, '').slice(0, 1).toUpperCase();
     const { data, error } = await supabase.auth.signUp({
       email: params.email.trim(),
       password: params.password,
       options: {
         data: {
           full_name: params.fullName.trim(),
+          last_name: params.lastName.trim(),
+          first_name: params.firstName.trim(),
+          middle_initial: mi,
           phone: params.phone.trim(),
           role: params.role,
         },
@@ -88,10 +98,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const nextProfile: Profile = {
         id: data.user.id,
         full_name: params.fullName.trim(),
+        last_name: params.lastName.trim(),
+        first_name: params.firstName.trim(),
+        middle_initial: mi || null,
         phone: params.phone.trim(),
         role: params.role,
       };
-      await supabase.from('profiles').upsert(nextProfile);
+      const { error: upsertErr } = await supabase.from('profiles').upsert(nextProfile);
+      // Fallback if DB columns haven't been altered yet
+      if (upsertErr) {
+        await supabase.from('profiles').upsert({
+          id: data.user.id,
+          full_name: nextProfile.full_name,
+          phone: nextProfile.phone,
+          role: nextProfile.role,
+        });
+      }
       setProfile(nextProfile);
     }
     return null;

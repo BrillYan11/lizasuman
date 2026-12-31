@@ -15,9 +15,16 @@ create table if not exists products (
 create table if not exists profiles (
   id uuid primary key references auth.users on delete cascade,
   full_name text,
+  last_name text,
+  first_name text,
+  middle_initial text,
   phone text,
   role text default 'customer' check (role in ('customer', 'vendor', 'delivery'))
 );
+
+alter table profiles add column if not exists last_name text;
+alter table profiles add column if not exists first_name text;
+alter table profiles add column if not exists middle_initial text;
 
 -- 3. ORDERS TABLE
 create table if not exists orders (
@@ -44,10 +51,13 @@ create table if not exists order_items (
 create or replace function public.handle_new_user()
 returns trigger as $$
 begin
-  insert into public.profiles (id, full_name, phone, role)
+  insert into public.profiles (id, full_name, last_name, first_name, middle_initial, phone, role)
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'full_name', ''),
+    coalesce(new.raw_user_meta_data->>'last_name', ''),
+    coalesce(new.raw_user_meta_data->>'first_name', ''),
+    coalesce(new.raw_user_meta_data->>'middle_initial', ''),
     coalesce(new.raw_user_meta_data->>'phone', ''),
     coalesce(new.raw_user_meta_data->>'role', 'customer')
   )

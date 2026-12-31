@@ -19,6 +19,9 @@ export interface Product {
 export interface Profile {
   id: string;
   full_name: string | null;
+  last_name?: string | null;
+  first_name?: string | null;
+  middle_initial?: string | null;
   phone: string | null;
   role: UserRole;
 }

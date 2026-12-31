@@ -42,7 +42,17 @@ export default function AuthScreen() {
       <View style={styles.container}>
         <Text style={styles.heading}>Signed in</Text>
         <Text style={styles.info}>Email: {session.user.email}</Text>
-        <Text style={styles.info}>Name: {profile?.full_name || '—'}</Text>
+        {profile?.last_name || profile?.first_name ? (
+          <>
+            <Text style={styles.info}>Last name: {profile.last_name || '—'}</Text>
+            <Text style={styles.info}>First name: {profile.first_name || '—'}</Text>
+            {profile.middle_initial ? (
+              <Text style={styles.info}>Middle initial: {profile.middle_initial}.</Text>
+            ) : null}
+          </>
+        ) : (
+          <Text style={styles.info}>Name: {profile?.full_name || '—'}</Text>
+        )}
         {profile?.phone ? <Text style={styles.info}>Phone: {profile.phone}</Text> : null}
         <Text style={styles.info}>Role: {profile?.role || 'customer'}</Text>
         <Pressable style={styles.btnDanger} onPress={signOut}>
@@ -87,6 +97,9 @@ export default function AuthScreen() {
               email: email.trim(),
               password,
               fullName,
+              lastName,
+              firstName,
+              middleInitial,
               phone: formattedPhone,
               role,
             });
