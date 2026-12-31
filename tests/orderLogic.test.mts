@@ -4,11 +4,14 @@ import {
   addToCart,
   buildOrderPayload,
   calculateCartTotal,
+  checkSpamGuard,
   countCartItems,
   nextOrderStatus,
   removeFromCart,
   updateCartQuantity,
+  validateAuthInput,
   validateDeliveryDetails,
+  validateProductInput,
 } from '../lib/orderLogic.ts';
 
 const plain = {
@@ -90,4 +93,40 @@ test('order status progression', () => {
   assert.equal(nextOrderStatus('delivering'), 'delivered');
   assert.equal(nextOrderStatus('delivered'), null);
   assert.equal(nextOrderStatus('cancelled'), null);
+});
+
+test('auth, product, and spam guard validation', () => {
+  assert.ok(validateAuthInput({ mode: 'signin', email: 'bad-email', password: 'password1' }));
+  assert.ok(validateAuthInput({ mode: 'signin', email: 'a@b.com', password: '123' }));
+  assert.equal(validateAuthInput({ mode: 'signin', email: 'a@b.com', password: 'secret1' }), null);
+  assert.ok(validateAuthInput({ mode: 'signup', email: 'a@b.com', password: 'secret1', fullName: 'A' }));
+  assert.ok(
+    validateAuthInput({
+      mode: 'signup',
+      email: 'a@b.com',
+      password: 'secret1',
+      fullName: 'Liza Cruz',
+      phone: 'abc',
+    })
+  );
+  assert.equal(
+    validateAuthInput({
+      mode: 'signup',
+      email: 'a@b.com',
+      password: 'secret1',
+      fullName: 'Liza Cruz',
+      phone: '0917-123-4567',
+    }),
+    null
+  );
+
+  assert.ok(validateProductInput({ name: 'X', price: 50, stock: 5 }));
+  assert.ok(validateProductInput({ name: 'Ube Suman', price: 0, stock: 5 }));
+  assert.ok(validateProductInput({ name: 'Ube Suman', price: 85, stock: -1 }));
+  assert.ok(validateProductInput({ name: 'Ube Suman', price: 85, stock: 1.5 }));
+  assert.equal(validateProductInput({ name: 'Ube Suman', price: 85, stock: 10 }), null);
+
+  assert.ok(checkSpamGuard('http://spam.bot', 0, 10000));
+  assert.ok(checkSpamGuard('', 9000, 10000, 2500));
+  assert.equal(checkSpamGuard('', 7000, 10000, 2500), null);
 });

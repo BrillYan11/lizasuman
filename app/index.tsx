@@ -85,17 +85,34 @@ export default function CatalogScreen() {
         <FlatList
           data={products}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingBottom: 90 }}
+          contentContainerStyle={{ paddingBottom: 110 }}
           renderItem={({ item }) => <ProductCard product={item} onAdd={addItem} />}
           ListEmptyComponent={
             <Text style={styles.empty}>No suman products yet. Add items in Vendor Panel.</Text>
           }
+          ListFooterComponent={
+            <View style={styles.footer}>
+              <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link">
+                <Text style={styles.footerLink}>Privacy Policy</Text>
+              </Pressable>
+              <Text style={styles.footerDot}>•</Text>
+              <Pressable onPress={() => router.push('/terms')} accessibilityRole="link">
+                <Text style={styles.footerLink}>Terms of Service</Text>
+              </Pressable>
+            </View>
+          }
         />
       )}
 
-      <Pressable style={styles.cartBar} onPress={() => router.push('/cart')}>
+      <Pressable
+        style={styles.cartBar}
+        accessibilityRole="button"
+        onPress={() => router.push('/cart')}
+      >
         <Text style={styles.cartBarText}>
-          View Cart ({count}) — ₱{total.toFixed(2)}
+          {count > 0
+            ? `Order Now — Cart (${count}) • ₱${total.toFixed(2)}`
+            : 'Order Fresh Suman — View Cart'}
         </Text>
       </Pressable>
     </View>
@@ -125,6 +142,15 @@ const styles = StyleSheet.create({
   bannerText: { fontSize: 12, color: Colors.text },
   error: { color: Colors.danger, marginBottom: 8, fontSize: 13 },
   empty: { textAlign: 'center', color: Colors.muted, marginTop: 40 },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 16,
+  },
+  footerLink: { fontSize: 13, color: Colors.primaryDark, textDecorationLine: 'underline' },
+  footerDot: { fontSize: 13, color: Colors.muted },
   cartBar: {
     position: 'absolute',
     left: 16,

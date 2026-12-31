@@ -34,9 +34,12 @@ export default function CartScreen() {
         <Pressable
           style={[styles.btn, items.length === 0 && styles.btnDisabled]}
           disabled={items.length === 0}
+          accessibilityRole="button"
           onPress={() => router.push('/checkout')}
         >
-          <Text style={styles.btnText}>Proceed to Checkout</Text>
+          <Text style={[styles.btnText, items.length === 0 && styles.btnTextDisabled]}>
+            Proceed to Checkout
+          </Text>
         </Pressable>
       </View>
     </View>
@@ -63,4 +66,5 @@ const styles = StyleSheet.create({
   },
   btnDisabled: { backgroundColor: Colors.border },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  btnTextDisabled: { color: Colors.disabledText },
 });

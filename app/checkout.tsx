@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { DeliveryForm } from '../components/DeliveryForm';
 import { Colors } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
-import { buildOrderPayload, validateDeliveryDetails } from '../lib/orderLogic';
+import { trackEvent } from '../lib/analytics';
+import { buildOrderPayload, checkSpamGuard, validateDeliveryDetails } from '../lib/orderLogic';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export default function CheckoutScreen() {
@@ -17,11 +18,20 @@ export default function CheckoutScreen() {
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [lat, setLat] = useState('');
   const [lng, setLng] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const lastSubmitAt = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function submitOrder() {
     setError(null);
+    const now = Date.now();
+    const spamErr = checkSpamGuard(honeypot, lastSubmitAt.current, now, 3000);
+    if (spamErr) {
+      setError(spamErr);
+      return;
+    }
+
     const parsedLat = lat.trim() ? Number(lat) : null;
     const parsedLng = lng.trim() ? Number(lng) : null;
 
@@ -53,6 +63,7 @@ export default function CheckoutScreen() {
       return;
     }
 
+    lastSubmitAt.current = now;
     setSubmitting(true);
     try {
       const payload = buildOrderPayload(session.user.id, items, {
@@ -83,6 +94,7 @@ export default function CheckoutScreen() {
         return;
       }
 
+      trackEvent('order_placed', { total: payload.order.total_price });
       clearCart();
       router.replace({ pathname: '/order-success', params: { orderId: order.id } });
     } finally {
@@ -92,6 +104,13 @@ export default function CheckoutScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <TextInput
+        value={honeypot}
+        onChangeText={setHoneypot}
+        accessible={false}
+        style={styles.honeypot}
+        autoComplete="off"
+      />
       <DeliveryForm
         address={address}
         phone={phone}
@@ -143,4 +162,5 @@ const styles = StyleSheet.create({
   },
   btnDisabled: { opacity: 0.6 },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  honeypot: { position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 },
 });

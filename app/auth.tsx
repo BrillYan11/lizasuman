@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
+import { checkSpamGuard, validateAuthInput } from '../lib/orderLogic';
 import type { UserRole } from '../lib/types';
 
 const ROLES: UserRole[] = ['customer', 'vendor', 'delivery'];
@@ -14,6 +15,8 @@ export default function AuthScreen() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<UserRole>('customer');
+  const [honeypot, setHoneypot] = useState('');
+  const lastSubmitAt = useRef(0);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -33,12 +36,31 @@ export default function AuthScreen() {
 
   async function handleSubmit() {
     setMessage(null);
+    const now = Date.now();
+    const spamErr = checkSpamGuard(honeypot, lastSubmitAt.current, now);
+    if (spamErr) {
+      setMessage(spamErr);
+      return;
+    }
+    const validationErr = validateAuthInput({ mode, email, password, fullName, phone });
+    if (validationErr) {
+      setMessage(validationErr);
+      return;
+    }
+
+    lastSubmitAt.current = now;
     setBusy(true);
     try {
       const err =
         mode === 'signin'
-          ? await signIn(email, password)
-          : await signUp({ email, password, fullName, phone, role });
+          ? await signIn(email.trim(), password)
+          : await signUp({
+              email: email.trim(),
+              password,
+              fullName: fullName.trim(),
+              phone: phone.trim(),
+              role,
+            });
       setMessage(
         err ?? (mode === 'signup' ? 'Account created! Check email if confirmation is enabled.' : null)
       );
@@ -99,6 +121,13 @@ export default function AuthScreen() {
         </>
       ) : null}
 
+      <TextInput
+        value={honeypot}
+        onChangeText={setHoneypot}
+        accessible={false}
+        style={styles.honeypot}
+        autoComplete="off"
+      />
       <TextInput
         style={styles.input}
         placeholder="Email"
@@ -179,4 +208,5 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   btnText: { color: '#fff', fontWeight: '700' },
+  honeypot: { position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 },
 });

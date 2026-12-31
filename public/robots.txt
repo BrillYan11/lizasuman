@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Disallow: /auth
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /order-success
+Disallow: /delivery
+Disallow: /vendor
+
+Sitemap: https://lizasuman.vercel.app/sitemap.xml

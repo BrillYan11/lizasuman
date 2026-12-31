@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Colors } from '../constants/Colors';
+import { validateProductInput } from '../lib/orderLogic';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { OrderRecord, Product } from '../lib/types';
 
@@ -32,8 +33,13 @@ export default function VendorPanelScreen() {
     setError(null);
     const parsedPrice = Number(price);
     const parsedStock = Number(stock || 0);
-    if (!name.trim() || Number.isNaN(parsedPrice) || parsedPrice <= 0) {
-      setError('Valid product name and positive price required.');
+    const validationErr = validateProductInput({
+      name,
+      price: parsedPrice,
+      stock: parsedStock,
+    });
+    if (validationErr) {
+      setError(validationErr);
       return;
     }
     const { error: err } = await supabase.from('products').insert({

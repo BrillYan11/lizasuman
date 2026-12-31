@@ -46,7 +46,8 @@ export function validateDeliveryDetails(details: DeliveryDetails): string | null
   if (!details.address || details.address.trim().length < 5) {
     return 'Delivery address must be at least 5 characters.';
   }
-  if (!details.phone || details.phone.trim().length < 7) {
+  const phoneDigits = (details.phone ?? '').replace(/\D/g, '');
+  if (phoneDigits.length < 7) {
     return 'Valid contact phone number is required.';
   }
   if (
@@ -60,6 +61,69 @@ export function validateDeliveryDetails(details: DeliveryDetails): string | null
     (Number.isNaN(details.lng) || details.lng < -180 || details.lng > 180)
   ) {
     return 'Longitude must be between -180 and 180.';
+  }
+  return null;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function validateAuthInput(input: {
+  mode: 'signin' | 'signup';
+  email: string;
+  password: string;
+  fullName?: string;
+  phone?: string;
+}): string | null {
+  const email = input.email.trim();
+  if (!EMAIL_RE.test(email)) {
+    return 'Please enter a valid email address.';
+  }
+  if (!input.password || input.password.length < 6) {
+    return 'Password must be at least 6 characters.';
+  }
+  if (input.mode === 'signup') {
+    if (!input.fullName || input.fullName.trim().length < 2) {
+      return 'Full name must be at least 2 characters.';
+    }
+    if (input.phone && input.phone.trim().length > 0) {
+      const digits = input.phone.replace(/\D/g, '');
+      if (digits.length < 7) {
+        return 'Phone number must have at least 7 digits.';
+      }
+    }
+  }
+  return null;
+}
+
+export function validateProductInput(input: {
+  name: string;
+  price: number;
+  stock: number;
+}): string | null {
+  if (!input.name.trim() || input.name.trim().length < 2) {
+    return 'Product name must be at least 2 characters.';
+  }
+  if (Number.isNaN(input.price) || input.price <= 0) {
+    return 'Price must be a positive number.';
+  }
+  if (Number.isNaN(input.stock) || input.stock < 0 || !Number.isInteger(input.stock)) {
+    return 'Stock must be a whole number (0 or more).';
+  }
+  return null;
+}
+
+// ponytail: client-side honeypot + submit cooldown; add Turnstile/hCaptcha if bot volume grows
+export function checkSpamGuard(
+  honeypot: string,
+  lastSubmitAt: number,
+  now: number,
+  cooldownMs = 2500
+): string | null {
+  if (honeypot.trim().length > 0) {
+    return 'Submission rejected.';
+  }
+  if (lastSubmitAt > 0 && now - lastSubmitAt < cooldownMs) {
+    return 'Please wait a moment before submitting again.';
   }
   return null;
 }
