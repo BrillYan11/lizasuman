@@ -76,6 +76,12 @@ alter table profiles enable row level security;
 alter table orders enable row level security;
 alter table order_items enable row level security;
 
+-- TABLE GRANTS FOR SUPABASE API ROLES (RLS still enforces row access)
+grant usage on schema public to anon, authenticated;
+grant select on table products to anon, authenticated;
+grant insert, update, delete on table products to authenticated;
+grant select, insert, update on table profiles, orders, order_items to authenticated;
+
 -- PRODUCTS POLICIES
 create policy "Public products are viewable by everyone"
   on products for select using (true);

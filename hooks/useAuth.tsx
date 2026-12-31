@@ -85,12 +85,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     if (error) return error.message;
     if (data.user) {
-      await supabase.from('profiles').upsert({
+      const nextProfile: Profile = {
         id: data.user.id,
         full_name: params.fullName.trim(),
         phone: params.phone.trim(),
         role: params.role,
-      });
+      };
+      await supabase.from('profiles').upsert(nextProfile);
+      setProfile(nextProfile);
     }
     return null;
   }
