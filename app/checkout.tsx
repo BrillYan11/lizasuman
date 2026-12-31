@@ -1,0 +1,146 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { DeliveryForm } from '../components/DeliveryForm';
+import { Colors } from '../constants/Colors';
+import { useAuth } from '../hooks/useAuth';
+import { useCart } from '../hooks/useCart';
+import { buildOrderPayload, validateDeliveryDetails } from '../lib/orderLogic';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+
+export default function CheckoutScreen() {
+  const router = useRouter();
+  const { items, total, clearCart } = useCart();
+  const { session, profile } = useAuth();
+
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState(profile?.phone ?? '');
+  const [lat, setLat] = useState('');
+  const [lng, setLng] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submitOrder() {
+    setError(null);
+    const parsedLat = lat.trim() ? Number(lat) : null;
+    const parsedLng = lng.trim() ? Number(lng) : null;
+
+    const validationError = validateDeliveryDetails({
+      address,
+      phone,
+      lat: parsedLat,
+      lng: parsedLng,
+    });
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    if (items.length === 0) {
+      setError('Cart is empty.');
+      return;
+    }
+
+    if (!isSupabaseConfigured) {
+      const demoId = `DEMO-${Date.now().toString().slice(-6)}`;
+      clearCart();
+      router.replace({ pathname: '/order-success', params: { orderId: demoId } });
+      return;
+    }
+
+    if (!session?.user) {
+      setError('Sign in first to place an order.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const payload = buildOrderPayload(session.user.id, items, {
+        address,
+        phone,
+        lat: parsedLat,
+        lng: parsedLng,
+      });
+
+      const { data: order, error: orderErr } = await supabase
+        .from('orders')
+        .insert(payload.order)
+        .select('id')
+        .single();
+
+      if (orderErr || !order) {
+        setError(orderErr?.message ?? 'Failed to create order.');
+        return;
+      }
+
+      const orderItems = payload.items.map((item) => ({
+        ...item,
+        order_id: order.id,
+      }));
+      const { error: itemsErr } = await supabase.from('order_items').insert(orderItems);
+      if (itemsErr) {
+        setError(itemsErr.message);
+        return;
+      }
+
+      clearCart();
+      router.replace({ pathname: '/order-success', params: { orderId: order.id } });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <DeliveryForm
+        address={address}
+        phone={phone}
+        lat={lat}
+        lng={lng}
+        onChangeAddress={setAddress}
+        onChangePhone={setPhone}
+        onChangeLat={setLat}
+        onChangeLng={setLng}
+      />
+
+      <View style={styles.summary}>
+        <Text style={styles.summaryText}>
+          Items: {items.length} | Total: ₱{total.toFixed(2)}
+        </Text>
+      </View>
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <Pressable
+        style={[styles.btn, submitting && styles.btnDisabled]}
+        disabled={submitting}
+        onPress={submitOrder}
+      >
+        <Text style={styles.btnText}>
+          {submitting ? 'Placing Order...' : 'Place Order'}
+        </Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 16, gap: 14 },
+  summary: {
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 8,
+    padding: 12,
+  },
+  summaryText: { fontWeight: '700', color: Colors.text },
+  error: { color: Colors.danger, fontSize: 13 },
+  btn: {
+    backgroundColor: Colors.primary,
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  btnDisabled: { opacity: 0.6 },
+  btnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+});
