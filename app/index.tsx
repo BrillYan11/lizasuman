@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ProductCard } from '../components/ProductCard';
+import { MenuListSkeleton } from '../components/Skeleton';
 import { Colors, Fonts } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
@@ -112,9 +112,7 @@ export default function CatalogScreen() {
           </View>
 
           {loading ? (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator size="large" color={Colors.primary} />
-            </View>
+            <MenuListSkeleton rows={5} />
           ) : products.length === 0 ? (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyTitle}>No suman listed yet</Text>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CookieBanner } from '../components/CookieBanner';
+import { HeaderBackButton, RoleHeaderNav } from '../components/RoleHeaderNav';
 import { AuthProvider } from '../hooks/useAuth';
 import { CartProvider } from '../hooks/useCart';
 import { Colors, Fonts } from '../constants/Colors';
@@ -21,6 +22,8 @@ export default function RootLayout() {
               fontSize: 19,
             },
             headerShadowVisible: false,
+            headerLeft: () => <HeaderBackButton />,
+            headerRight: () => <RoleHeaderNav />,
             contentStyle: { backgroundColor: Colors.background },
           }}
         >

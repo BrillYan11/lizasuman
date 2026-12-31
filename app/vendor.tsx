@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
   Platform,
@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { CardListSkeleton } from '../components/Skeleton';
 import { Colors, Fonts, formatStatusLabel } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { getStaffNavAccess, validateProductInput } from '../lib/orderLogic';
@@ -45,20 +46,27 @@ function compressImageFile(file: File, maxDim = 480): Promise<string> {
 
 export default function VendorPanelScreen() {
   const router = useRouter();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { session, profile } = useAuth();
   const { showVendor } = getStaffNavAccess(session ? profile?.role : null);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function loadAll() {
-    if (!isSupabaseConfigured || !showVendor) return;
+    if (!isSupabaseConfigured || !showVendor) {
+      setLoading(false);
+      return;
+    }
     const [p, o] = await Promise.all([
       supabase.from('products').select('*').order('name'),
       supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(20),
@@ -67,11 +75,33 @@ export default function VendorPanelScreen() {
     else setProducts((p.data as Product[]) ?? []);
     if (o.error) setError(o.error.message);
     else setOrders((o.data as OrderRecord[]) ?? []);
+    setLoading(false);
   }
 
   useEffect(() => {
     loadAll();
   }, [showVendor]);
+
+  function resetForm() {
+    setEditingId(null);
+    setName('');
+    setDescription('');
+    setPrice('');
+    setStock('');
+    setImageUrl('');
+    setError(null);
+  }
+
+  function startEdit(p: Product) {
+    setError(null);
+    setEditingId(p.id);
+    setName(p.name);
+    setDescription(p.description ?? '');
+    setPrice(String(p.price));
+    setStock(String(p.stock_quantity));
+    setImageUrl(p.image_url ?? '');
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }
 
   function pickPhotoWeb() {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -95,7 +125,7 @@ export default function VendorPanelScreen() {
     input.click();
   }
 
-  async function addProduct() {
+  async function saveProduct() {
     setError(null);
     const parsedPrice = Number(price);
     const parsedStock = Number(stock || 0);
@@ -108,21 +138,26 @@ export default function VendorPanelScreen() {
       setError(validationErr);
       return;
     }
-    const { error: err } = await supabase.from('products').insert({
-      name: name.trim(),
-      description: description.trim() || null,
-      price: parsedPrice,
-      stock_quantity: parsedStock,
-      image_url: imageUrl.trim() || null,
-    });
-    if (err) setError(err.message);
-    else {
-      setName('');
-      setDescription('');
-      setPrice('');
-      setStock('');
-      setImageUrl('');
-      loadAll();
+
+    setSaving(true);
+    try {
+      const record = {
+        name: name.trim(),
+        description: description.trim() || null,
+        price: parsedPrice,
+        stock_quantity: parsedStock,
+        image_url: imageUrl.trim() || null,
+      };
+      const { error: err } = editingId
+        ? await supabase.from('products').update(record).eq('id', editingId)
+        : await supabase.from('products').insert(record);
+      if (err) setError(err.message);
+      else {
+        resetForm();
+        loadAll();
+      }
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -153,8 +188,8 @@ export default function VendorPanelScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>Add product</Text>
+    <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
+      <Text style={styles.heading}>{editingId ? 'Edit product' : 'Add product'}</Text>
       <TextInput
         style={styles.input}
         placeholder="Product name (e.g. Tablea, Torta, Ube Suman)"
@@ -220,62 +255,87 @@ export default function VendorPanelScreen() {
         </View>
       ) : null}
 
-      <Pressable style={styles.btn} onPress={addProduct}>
-        <Text style={styles.btnText}>Add product</Text>
-      </Pressable>
+      <View style={styles.row}>
+        <Pressable style={[styles.btn, styles.half]} disabled={saving} onPress={saveProduct}>
+          <Text style={styles.btnText}>
+            {saving ? 'Saving...' : editingId ? 'Save changes' : 'Add product'}
+          </Text>
+        </Pressable>
+        {editingId ? (
+          <Pressable style={styles.outlineBtn} onPress={resetForm}>
+            <Text style={styles.outlineBtnText}>Cancel edit</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Text style={styles.heading}>Inventory ({products.length})</Text>
-      {products.map((p) => (
-        <View key={p.id} style={styles.productCard}>
-          {p.image_url ? (
-            <Image
-              source={{ uri: p.image_url }}
-              alt={p.name}
-              accessibilityLabel={p.name}
-              style={styles.thumb}
-            />
-          ) : null}
-          <View style={styles.productInfo}>
-            <Text style={styles.bold}>{p.name}</Text>
-            {p.description ? <Text style={styles.muted}>{p.description}</Text> : null}
-            <Text style={styles.price}>
-              ₱{Number(p.price).toFixed(2)} ({p.stock_quantity} in stock)
-            </Text>
+      {loading ? (
+        <CardListSkeleton rows={3} />
+      ) : (
+        products.map((p) => (
+          <View key={p.id} style={styles.productCard}>
+            {p.image_url ? (
+              <Image
+                source={{ uri: p.image_url }}
+                alt={p.name}
+                accessibilityLabel={p.name}
+                style={styles.thumb}
+              />
+            ) : null}
+            <View style={styles.productInfo}>
+              <Text style={styles.bold}>{p.name}</Text>
+              {p.description ? <Text style={styles.muted}>{p.description}</Text> : null}
+              <Text style={styles.price}>
+                ₱{Number(p.price).toFixed(2)} ({p.stock_quantity} in stock)
+              </Text>
+            </View>
+            <Pressable
+              style={styles.editBtn}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${p.name}`}
+              onPress={() => startEdit(p)}
+            >
+              <Text style={styles.editBtnText}>Edit</Text>
+            </Pressable>
           </View>
-        </View>
-      ))}
+        ))
+      )}
 
       <Text style={styles.heading}>Recent orders ({orders.length})</Text>
-      {orders.map((o) => (
-        <View key={o.id} style={styles.card}>
-          <View style={styles.orderTop}>
-            <Text style={styles.bold}>Order #{o.id.slice(0, 8)}</Text>
-            <View style={styles.pill}>
-              <Text style={styles.pillText}>{formatStatusLabel(o.status)}</Text>
+      {loading ? (
+        <CardListSkeleton rows={2} />
+      ) : (
+        orders.map((o) => (
+          <View key={o.id} style={styles.card}>
+            <View style={styles.orderTop}>
+              <Text style={styles.bold}>Order #{o.id.slice(0, 8)}</Text>
+              <View style={styles.pill}>
+                <Text style={styles.pillText}>{formatStatusLabel(o.status)}</Text>
+              </View>
             </View>
+            <Text style={styles.price}>₱{Number(o.total_price).toFixed(2)}</Text>
+            <Text style={styles.muted}>{o.delivery_address}</Text>
+            {o.status === 'pending' ? (
+              <View style={styles.row}>
+                <Pressable
+                  style={styles.btn}
+                  onPress={() => updateOrderStatus(o.id, 'confirmed')}
+                >
+                  <Text style={styles.btnText}>Confirm order</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.btnDanger}
+                  onPress={() => updateOrderStatus(o.id, 'cancelled')}
+                >
+                  <Text style={styles.btnText}>Cancel</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
-          <Text style={styles.price}>₱{Number(o.total_price).toFixed(2)}</Text>
-          <Text style={styles.muted}>{o.delivery_address}</Text>
-          {o.status === 'pending' ? (
-            <View style={styles.row}>
-              <Pressable
-                style={styles.btn}
-                onPress={() => updateOrderStatus(o.id, 'confirmed')}
-              >
-                <Text style={styles.btnText}>Confirm order</Text>
-              </Pressable>
-              <Pressable
-                style={styles.btnDanger}
-                onPress={() => updateOrderStatus(o.id, 'cancelled')}
-              >
-                <Text style={styles.btnText}>Cancel</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
-      ))}
+        ))
+      )}
     </ScrollView>
   );
 }
@@ -319,8 +379,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     backgroundColor: Colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   outlineBtnText: { color: Colors.primary, fontWeight: '600', fontSize: 13 },
+  editBtn: {
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: Colors.primaryTint,
+  },
+  editBtnText: { color: Colors.primary, fontWeight: '600', fontSize: 13 },
   orderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   pill: {
     backgroundColor: Colors.primaryTint,

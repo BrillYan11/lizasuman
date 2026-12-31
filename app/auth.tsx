@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Colors, Fonts } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import {
@@ -13,6 +14,9 @@ import type { UserRole } from '../lib/types';
 const ROLES: UserRole[] = ['customer', 'vendor', 'delivery'];
 
 export default function AuthScreen() {
+  const router = useRouter();
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  const safeNext = typeof next === 'string' && next.startsWith('/') ? next : null;
   const { session, profile, signIn, signUp, signOut } = useAuth();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
@@ -26,6 +30,12 @@ export default function AuthScreen() {
   const lastSubmitAt = useRef(0);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (session && safeNext) {
+      router.replace(safeNext as '/checkout');
+    }
+  }, [session, safeNext, router]);
 
   if (session) {
     return (
@@ -90,6 +100,13 @@ export default function AuthScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      {safeNext ? (
+        <View style={styles.redirectBanner}>
+          <Text style={styles.redirectText}>
+            Sign in or create an account to continue to delivery details.
+          </Text>
+        </View>
+      ) : null}
       <View style={styles.tabs}>
         <Pressable
           style={[styles.tab, mode === 'signin' && styles.tabActive]}
@@ -272,5 +289,13 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  redirectBanner: {
+    backgroundColor: Colors.primaryTint,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    borderRadius: 10,
+    padding: 12,
+  },
+  redirectText: { color: Colors.primaryDark, fontSize: 13, fontWeight: '600' },
   honeypot: { position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 },
 });

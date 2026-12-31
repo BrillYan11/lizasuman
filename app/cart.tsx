@@ -3,11 +3,22 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CartItem } from '../components/CartItem';
 import { Colors, Fonts } from '../constants/Colors';
+import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
+import { isSupabaseConfigured } from '../lib/supabase';
 
 export default function CartScreen() {
   const router = useRouter();
+  const { session } = useAuth();
   const { items, total, changeQuantity, removeItem } = useCart();
+
+  function handleContinue() {
+    if (isSupabaseConfigured && !session) {
+      router.push({ pathname: '/auth', params: { next: '/checkout' } });
+      return;
+    }
+    router.push('/checkout');
+  }
 
   return (
     <View style={styles.screen}>
@@ -48,7 +59,7 @@ export default function CartScreen() {
             style={[styles.btn, items.length === 0 && styles.btnDisabled]}
             disabled={items.length === 0}
             accessibilityRole="button"
-            onPress={() => router.push('/checkout')}
+            onPress={handleContinue}
           >
             <Text style={[styles.btnText, items.length === 0 && styles.btnTextDisabled]}>
               Continue to delivery details

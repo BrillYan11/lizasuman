@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { CardListSkeleton } from '../components/Skeleton';
 import { Colors, Fonts, formatStatusLabel } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { getStaffNavAccess, nextOrderStatus } from '../lib/orderLogic';
@@ -12,10 +13,14 @@ export default function DeliveryDashboardScreen() {
   const { session, profile } = useAuth();
   const { showDelivery } = getStaffNavAccess(session ? profile?.role : null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   async function fetchOrders() {
-    if (!isSupabaseConfigured || !showDelivery) return;
+    if (!isSupabaseConfigured || !showDelivery) {
+      setLoading(false);
+      return;
+    }
     const { data, error: err } = await supabase
       .from('orders')
       .select('*')
@@ -23,6 +28,7 @@ export default function DeliveryDashboardScreen() {
       .order('created_at', { ascending: true });
     if (err) setError(err.message);
     else setOrders((data as OrderRecord[]) ?? []);
+    setLoading(false);
   }
 
   useEffect(() => {
@@ -71,38 +77,44 @@ export default function DeliveryDashboardScreen() {
   return (
     <View style={styles.container}>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <FlatList
-        data={orders}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={<Text style={styles.muted}>No active deliveries.</Text>}
-        renderItem={({ item }) => {
-          const next = nextOrderStatus(item.status);
-          return (
-            <View style={styles.card}>
-              <View style={styles.row}>
-                <Text style={styles.title}>Order #{item.id.slice(0, 8)}</Text>
-                <View style={styles.pill}>
-                  <Text style={styles.pillText}>{formatStatusLabel(item.status)}</Text>
+      {loading ? (
+        <View style={styles.list}>
+          <CardListSkeleton rows={3} />
+        </View>
+      ) : (
+        <FlatList
+          data={orders}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={<Text style={styles.muted}>No active deliveries.</Text>}
+          renderItem={({ item }) => {
+            const next = nextOrderStatus(item.status);
+            return (
+              <View style={styles.card}>
+                <View style={styles.row}>
+                  <Text style={styles.title}>Order #{item.id.slice(0, 8)}</Text>
+                  <View style={styles.pill}>
+                    <Text style={styles.pillText}>{formatStatusLabel(item.status)}</Text>
+                  </View>
+                </View>
+                <Text style={styles.addr}>{item.delivery_address}</Text>
+                <View style={styles.actions}>
+                  <Pressable style={styles.mapBtn} onPress={() => openMap(item)}>
+                    <Text style={styles.mapText}>Open map</Text>
+                  </Pressable>
+                  {next ? (
+                    <Pressable style={styles.btn} onPress={() => advance(item)}>
+                      <Text style={styles.btnText}>
+                        {next === 'delivering' ? 'Start delivery' : 'Mark delivered'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               </View>
-              <Text style={styles.addr}>{item.delivery_address}</Text>
-              <View style={styles.actions}>
-                <Pressable style={styles.mapBtn} onPress={() => openMap(item)}>
-                  <Text style={styles.mapText}>Open map</Text>
-                </Pressable>
-                {next ? (
-                  <Pressable style={styles.btn} onPress={() => advance(item)}>
-                    <Text style={styles.btnText}>
-                      {next === 'delivering' ? 'Start delivery' : 'Mark delivered'}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-          );
-        }}
-      />
+            );
+          }}
+        />
+      )}
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { CardListSkeleton } from '../components/Skeleton';
 import { Colors, Fonts, formatStatusLabel } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -59,26 +60,30 @@ export default function OrdersScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={orders}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={
-          <Text style={styles.muted}>{loading ? 'Loading...' : 'No orders yet.'}</Text>
-        }
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Text style={styles.id}>Order #{item.id.slice(0, 8)}</Text>
-              <View style={styles.pill}>
-                <Text style={styles.status}>{formatStatusLabel(item.status)}</Text>
+      {loading ? (
+        <View style={styles.list}>
+          <CardListSkeleton rows={3} />
+        </View>
+      ) : (
+        <FlatList
+          data={orders}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={<Text style={styles.muted}>No orders yet.</Text>}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <View style={styles.row}>
+                <Text style={styles.id}>Order #{item.id.slice(0, 8)}</Text>
+                <View style={styles.pill}>
+                  <Text style={styles.status}>{formatStatusLabel(item.status)}</Text>
+                </View>
               </View>
+              <Text style={styles.addr}>{item.delivery_address}</Text>
+              <Text style={styles.price}>₱{Number(item.total_price).toFixed(2)}</Text>
             </View>
-            <Text style={styles.addr}>{item.delivery_address}</Text>
-            <Text style={styles.price}>₱{Number(item.total_price).toFixed(2)}</Text>
-          </View>
-        )}
-      />
+          )}
+        />
+      )}
     </View>
   );
 }

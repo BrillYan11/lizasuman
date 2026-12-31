@@ -109,6 +109,25 @@ export default function CheckoutScreen() {
     }
   }
 
+  if (isSupabaseConfigured && !session) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.summary}>
+          <Text style={styles.summaryText}>Sign in required before checkout</Text>
+          <Text style={{ color: Colors.muted, marginTop: 6, fontSize: 14 }}>
+            Sign in or create an account to enter your delivery details and place your order.
+          </Text>
+        </View>
+        <Pressable
+          style={styles.btn}
+          onPress={() => router.replace({ pathname: '/auth', params: { next: '/checkout' } })}
+        >
+          <Text style={styles.btnText}>Sign in to continue</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <TextInput
