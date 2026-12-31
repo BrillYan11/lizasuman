@@ -19,7 +19,7 @@ import { DEMO_PRODUCTS, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Product } from '../lib/types';
 
 const VENDOR_FACEBOOK_URL =
-  process.env.EXPO_PUBLIC_FACEBOOK_URL || 'https://www.facebook.com/lizasuman';
+  process.env.EXPO_PUBLIC_FACEBOOK_URL || 'https://www.facebook.com/lizanaranjo.malinao';
 
 function FacebookIcon() {
   if (Platform.OS === 'web') {
