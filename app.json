@@ -23,6 +23,12 @@
           "asyncRoutes": false
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow SumanExpress to use your location to accurately pin your delivery address."
+        }
+      ],
       "expo-status-bar"
     ]
   }

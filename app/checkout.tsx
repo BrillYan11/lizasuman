@@ -6,6 +6,8 @@ import { Colors } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { trackEvent } from '../lib/analytics';
+import { getAccurateUserLocation } from '../lib/location';
+import { formatCoordinate } from '../lib/locationHelpers';
 import {
   buildOrderPayload,
   checkSpamGuard,
@@ -24,10 +26,46 @@ export default function CheckoutScreen() {
   const [phoneDigits, setPhoneDigits] = useState(extractPhPhoneDigits(profile?.phone ?? ''));
   const [lat, setLat] = useState('');
   const [lng, setLng] = useState('');
+  const [locating, setLocating] = useState(false);
+  const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [locationNote, setLocationNote] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState('');
   const lastSubmitAt = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  async function handleGetLocation() {
+    setLocationError(null);
+    setLocationNote(null);
+    setError(null);
+    setLocating(true);
+    try {
+      const result = await getAccurateUserLocation();
+      setLat(formatCoordinate(result.lat));
+      setLng(formatCoordinate(result.lng));
+      setLocationAccuracy(result.accuracy);
+
+      if (result.address) {
+        setAddress(result.address);
+      } else {
+        setLocationNote(
+          'Exact GPS coordinates pinned! Please type your house/unit number and street address below.'
+        );
+      }
+      trackEvent('checkout_location_pinned', {
+        accuracy: result.accuracy ?? -1,
+      });
+    } catch (err) {
+      setLocationError(
+        err instanceof Error
+          ? err.message
+          : 'Could not get your current location. Please enter your address manually.'
+      );
+    } finally {
+      setLocating(false);
+    }
+  }
 
   async function submitOrder() {
     setError(null);
@@ -142,10 +180,21 @@ export default function CheckoutScreen() {
         phoneDigits={phoneDigits}
         lat={lat}
         lng={lng}
+        locating={locating}
+        locationAccuracy={locationAccuracy}
+        locationError={locationError}
+        locationNote={locationNote}
+        onGetLocation={handleGetLocation}
         onChangeAddress={setAddress}
         onChangePhoneDigits={setPhoneDigits}
-        onChangeLat={setLat}
-        onChangeLng={setLng}
+        onChangeLat={(v) => {
+          setLat(v);
+          setLocationAccuracy(null);
+        }}
+        onChangeLng={(v) => {
+          setLng(v);
+          setLocationAccuracy(null);
+        }}
       />
 
       <View style={styles.summary}>
