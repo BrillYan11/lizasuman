@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +17,20 @@ import { useCart } from '../hooks/useCart';
 import { getStaffNavAccess } from '../lib/orderLogic';
 import { DEMO_PRODUCTS, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Product } from '../lib/types';
+
+const VENDOR_FACEBOOK_URL =
+  process.env.EXPO_PUBLIC_FACEBOOK_URL || 'https://www.facebook.com/lizasuman';
+
+function FacebookIcon() {
+  if (Platform.OS === 'web') {
+    return (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+      </svg>
+    );
+  }
+  return <Text style={styles.fbFallback}>f</Text>;
+}
 
 export default function CatalogScreen() {
   const router = useRouter();
@@ -133,6 +149,27 @@ export default function CatalogScreen() {
               ))}
             </View>
           )}
+
+          <View style={styles.socialBox}>
+            <Text style={styles.socialLabel}>Want fresh batch updates?</Text>
+            <Pressable
+              style={styles.fbBtn}
+              accessibilityRole="link"
+              accessibilityLabel="Follow SumanExpress on Facebook"
+              onPress={() => {
+                if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                  window.open(VENDOR_FACEBOOK_URL, '_blank', 'noopener,noreferrer');
+                } else {
+                  Linking.openURL(VENDOR_FACEBOOK_URL);
+                }
+              }}
+            >
+              <View style={styles.fbIconWrap}>
+                <FacebookIcon />
+              </View>
+              <Text style={styles.fbBtnText}>Follow on Facebook</Text>
+            </Pressable>
+          </View>
 
           <View style={styles.footer}>
             <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link">
@@ -278,6 +315,54 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     overflow: 'hidden',
+  },
+  socialBox: {
+    marginTop: 20,
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  socialLabel: {
+    fontFamily: Fonts.body,
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.text,
+  },
+  fbBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.primaryTint,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  fbIconWrap: {
+    width: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fbFallback: {
+    fontWeight: '800',
+    fontSize: 14,
+    color: Colors.primary,
+  },
+  fbBtnText: {
+    fontFamily: Fonts.body,
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary,
   },
   footer: {
     flexDirection: 'row',

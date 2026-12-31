@@ -53,6 +53,8 @@ export default function VendorPanelScreen() {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
@@ -158,6 +160,27 @@ export default function VendorPanelScreen() {
       }
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function deleteProduct(id: string) {
+    setError(null);
+    setDeletingId(id);
+    try {
+      const { error: err } = await supabase.from('products').delete().eq('id', id);
+      if (err) {
+        if (err.code === '23503' || err.message.toLowerCase().includes('foreign key')) {
+          setError('This product is linked to existing orders and cannot be deleted. Set stock to 0 instead.');
+        } else {
+          setError(err.message);
+        }
+      } else {
+        if (editingId === id) resetForm();
+        setConfirmDeleteId(null);
+        loadAll();
+      }
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -291,14 +314,49 @@ export default function VendorPanelScreen() {
                 ₱{Number(p.price).toFixed(2)} ({p.stock_quantity} in stock)
               </Text>
             </View>
-            <Pressable
-              style={styles.editBtn}
-              accessibilityRole="button"
-              accessibilityLabel={`Edit ${p.name}`}
-              onPress={() => startEdit(p)}
-            >
-              <Text style={styles.editBtnText}>Edit</Text>
-            </Pressable>
+            <View style={styles.productActions}>
+              {confirmDeleteId === p.id ? (
+                <>
+                  <Pressable
+                    style={styles.confirmDeleteBtn}
+                    disabled={deletingId === p.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Confirm delete ${p.name}`}
+                    onPress={() => deleteProduct(p.id)}
+                  >
+                    <Text style={styles.confirmDeleteText}>
+                      {deletingId === p.id ? 'Deleting...' : 'Confirm'}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.cancelDeleteBtn}
+                    accessibilityRole="button"
+                    onPress={() => setConfirmDeleteId(null)}
+                  >
+                    <Text style={styles.cancelDeleteText}>Cancel</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <Pressable
+                    style={styles.editBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit ${p.name}`}
+                    onPress={() => startEdit(p)}
+                  >
+                    <Text style={styles.editBtnText}>Edit</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.deleteBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete ${p.name}`}
+                    onPress={() => setConfirmDeleteId(p.id)}
+                  >
+                    <Text style={styles.deleteBtnText}>Delete</Text>
+                  </Pressable>
+                </>
+              )}
+            </View>
           </View>
         ))
       )}
@@ -392,6 +450,32 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryTint,
   },
   editBtnText: { color: Colors.primary, fontWeight: '600', fontSize: 13 },
+  productActions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  deleteBtn: {
+    borderWidth: 1,
+    borderColor: Colors.danger,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: Colors.dangerTint,
+  },
+  deleteBtnText: { color: Colors.danger, fontWeight: '600', fontSize: 13 },
+  confirmDeleteBtn: {
+    backgroundColor: Colors.danger,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  confirmDeleteText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
+  cancelDeleteBtn: {
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: Colors.card,
+  },
+  cancelDeleteText: { color: Colors.muted, fontWeight: '600', fontSize: 12 },
   orderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   pill: {
     backgroundColor: Colors.primaryTint,
