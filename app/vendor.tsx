@@ -17,6 +17,53 @@ import { getStaffNavAccess, validateProductInput } from '../lib/orderLogic';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { OrderRecord, Product } from '../lib/types';
 
+function EditIcon() {
+  if (Platform.OS === 'web') {
+    return (
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={Colors.primary}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+      </svg>
+    );
+  }
+  return <Text style={styles.editBtnText}>✎</Text>;
+}
+
+function DeleteIcon() {
+  if (Platform.OS === 'web') {
+    return (
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={Colors.danger}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="3 6 5 6 21 6" />
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+        <path d="M10 11v6" />
+        <path d="M14 11v6" />
+        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+      </svg>
+    );
+  }
+  return <Text style={styles.deleteBtnText}>✕</Text>;
+}
+
 // ponytail: compress photo to 480px JPEG data URL so image_url works without extra Storage bucket setup
 function compressImageFile(file: File, maxDim = 480): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -344,7 +391,7 @@ export default function VendorPanelScreen() {
                     accessibilityLabel={`Edit ${p.name}`}
                     onPress={() => startEdit(p)}
                   >
-                    <Text style={styles.editBtnText}>Edit</Text>
+                    <EditIcon />
                   </Pressable>
                   <Pressable
                     style={styles.deleteBtn}
@@ -352,7 +399,7 @@ export default function VendorPanelScreen() {
                     accessibilityLabel={`Delete ${p.name}`}
                     onPress={() => setConfirmDeleteId(p.id)}
                   >
-                    <Text style={styles.deleteBtnText}>Delete</Text>
+                    <DeleteIcon />
                   </Pressable>
                 </>
               )}
@@ -442,24 +489,28 @@ const styles = StyleSheet.create({
   },
   outlineBtnText: { color: Colors.primary, fontWeight: '600', fontSize: 13 },
   editBtn: {
+    width: 36,
+    height: 36,
     borderWidth: 1,
     borderColor: Colors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
     borderRadius: 8,
     backgroundColor: Colors.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  editBtnText: { color: Colors.primary, fontWeight: '600', fontSize: 13 },
+  editBtnText: { color: Colors.primary, fontWeight: '600', fontSize: 15 },
   productActions: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   deleteBtn: {
+    width: 36,
+    height: 36,
     borderWidth: 1,
     borderColor: Colors.danger,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
     borderRadius: 8,
     backgroundColor: Colors.dangerTint,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  deleteBtnText: { color: Colors.danger, fontWeight: '600', fontSize: 13 },
+  deleteBtnText: { color: Colors.danger, fontWeight: '600', fontSize: 15 },
   confirmDeleteBtn: {
     backgroundColor: Colors.danger,
     paddingHorizontal: 10,
