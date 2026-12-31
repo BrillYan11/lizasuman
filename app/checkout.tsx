@@ -6,7 +6,13 @@ import { Colors } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { trackEvent } from '../lib/analytics';
-import { buildOrderPayload, checkSpamGuard, validateDeliveryDetails } from '../lib/orderLogic';
+import {
+  buildOrderPayload,
+  checkSpamGuard,
+  extractPhPhoneDigits,
+  formatPhPhone,
+  validateDeliveryDetails,
+} from '../lib/orderLogic';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export default function CheckoutScreen() {
@@ -15,7 +21,7 @@ export default function CheckoutScreen() {
   const { session, profile } = useAuth();
 
   const [address, setAddress] = useState('');
-  const [phone, setPhone] = useState(profile?.phone ?? '');
+  const [phoneDigits, setPhoneDigits] = useState(extractPhPhoneDigits(profile?.phone ?? ''));
   const [lat, setLat] = useState('');
   const [lng, setLng] = useState('');
   const [honeypot, setHoneypot] = useState('');
@@ -34,6 +40,7 @@ export default function CheckoutScreen() {
 
     const parsedLat = lat.trim() ? Number(lat) : null;
     const parsedLng = lng.trim() ? Number(lng) : null;
+    const phone = formatPhPhone(phoneDigits);
 
     const validationError = validateDeliveryDetails({
       address,
@@ -113,11 +120,11 @@ export default function CheckoutScreen() {
       />
       <DeliveryForm
         address={address}
-        phone={phone}
+        phoneDigits={phoneDigits}
         lat={lat}
         lng={lng}
         onChangeAddress={setAddress}
-        onChangePhone={setPhone}
+        onChangePhoneDigits={setPhoneDigits}
         onChangeLat={setLat}
         onChangeLng={setLng}
       />

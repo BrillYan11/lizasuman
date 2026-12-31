@@ -1,11 +1,47 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { Colors, Fonts, formatStatusLabel } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { getStaffNavAccess, validateProductInput } from '../lib/orderLogic';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { OrderRecord, Product } from '../lib/types';
+
+// ponytail: compress photo to 480px JPEG data URL so image_url works without extra Storage bucket setup
+function compressImageFile(file: File, maxDim = 480): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file.'));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error('Unsupported image format.'));
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas unavailable.'));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function VendorPanelScreen() {
   const router = useRouter();
@@ -14,8 +50,11 @@ export default function VendorPanelScreen() {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function loadAll() {
@@ -34,6 +73,28 @@ export default function VendorPanelScreen() {
     loadAll();
   }, [showVendor]);
 
+  function pickPhotoWeb() {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      setError(null);
+      setUploadingPhoto(true);
+      try {
+        const compressed = await compressImageFile(file);
+        setImageUrl(compressed);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Failed to process photo.');
+      } finally {
+        setUploadingPhoto(false);
+      }
+    };
+    input.click();
+  }
+
   async function addProduct() {
     setError(null);
     const parsedPrice = Number(price);
@@ -49,14 +110,18 @@ export default function VendorPanelScreen() {
     }
     const { error: err } = await supabase.from('products').insert({
       name: name.trim(),
+      description: description.trim() || null,
       price: parsedPrice,
       stock_quantity: parsedStock,
+      image_url: imageUrl.trim() || null,
     });
     if (err) setError(err.message);
     else {
       setName('');
+      setDescription('');
       setPrice('');
       setStock('');
+      setImageUrl('');
       loadAll();
     }
   }
@@ -89,8 +154,20 @@ export default function VendorPanelScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>Add suman product</Text>
-      <TextInput style={styles.input} placeholder="Name" value={name} onChangeText={setName} />
+      <Text style={styles.heading}>Add product</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Product name (e.g. Tablea, Torta, Ube Suman)"
+        value={name}
+        onChangeText={setName}
+      />
+      <TextInput
+        style={[styles.input, styles.descInput]}
+        placeholder="Short description (optional)"
+        value={description}
+        onChangeText={setDescription}
+        multiline
+      />
       <View style={styles.row}>
         <TextInput
           style={[styles.input, styles.half]}
@@ -107,6 +184,42 @@ export default function VendorPanelScreen() {
           onChangeText={setStock}
         />
       </View>
+
+      <View style={styles.photoRow}>
+        {Platform.OS === 'web' ? (
+          <Pressable
+            style={styles.outlineBtn}
+            disabled={uploadingPhoto}
+            onPress={pickPhotoWeb}
+          >
+            <Text style={styles.outlineBtnText}>
+              {uploadingPhoto ? 'Processing photo...' : imageUrl ? 'Change photo' : 'Choose photo'}
+            </Text>
+          </Pressable>
+        ) : null}
+        <TextInput
+          style={[styles.input, styles.half]}
+          placeholder="Or paste image URL (optional)"
+          autoCapitalize="none"
+          value={imageUrl.startsWith('data:') ? '' : imageUrl}
+          onChangeText={setImageUrl}
+        />
+      </View>
+
+      {imageUrl ? (
+        <View style={styles.previewRow}>
+          <Image
+            source={{ uri: imageUrl }}
+            alt={name || 'Product photo preview'}
+            accessibilityLabel={name || 'Product photo preview'}
+            style={styles.thumb}
+          />
+          <Pressable onPress={() => setImageUrl('')}>
+            <Text style={styles.removePhoto}>Remove photo</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <Pressable style={styles.btn} onPress={addProduct}>
         <Text style={styles.btnText}>Add product</Text>
       </Pressable>
@@ -115,11 +228,22 @@ export default function VendorPanelScreen() {
 
       <Text style={styles.heading}>Inventory ({products.length})</Text>
       {products.map((p) => (
-        <View key={p.id} style={styles.card}>
-          <Text style={styles.bold}>{p.name}</Text>
-          <Text style={styles.muted}>
-            ₱{Number(p.price).toFixed(2)} ({p.stock_quantity} in stock)
-          </Text>
+        <View key={p.id} style={styles.productCard}>
+          {p.image_url ? (
+            <Image
+              source={{ uri: p.image_url }}
+              alt={p.name}
+              accessibilityLabel={p.name}
+              style={styles.thumb}
+            />
+          ) : null}
+          <View style={styles.productInfo}>
+            <Text style={styles.bold}>{p.name}</Text>
+            {p.description ? <Text style={styles.muted}>{p.description}</Text> : null}
+            <Text style={styles.price}>
+              ₱{Number(p.price).toFixed(2)} ({p.stock_quantity} in stock)
+            </Text>
+          </View>
         </View>
       ))}
 
@@ -182,7 +306,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.text,
   },
+  descInput: { minHeight: 56, textAlignVertical: 'top' },
   row: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  photoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  thumb: { width: 56, height: 56, borderRadius: 10, backgroundColor: Colors.primaryTint },
+  removePhoto: { color: Colors.danger, fontSize: 13, fontWeight: '600' },
+  outlineBtn: {
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: Colors.card,
+  },
+  outlineBtnText: { color: Colors.primary, fontWeight: '600', fontSize: 13 },
   orderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   pill: {
     backgroundColor: Colors.primaryTint,
@@ -191,23 +329,34 @@ const styles = StyleSheet.create({
     borderRadius: 99,
   },
   pillText: { color: Colors.primary, fontWeight: '600', fontSize: 12 },
-  half: { flex: 1 },
+  half: { flex: 1, minWidth: 140 },
   btn: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: 11,
+    borderRadius: 10,
     alignItems: 'center',
   },
   btnDanger: {
     backgroundColor: Colors.danger,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: 11,
+    borderRadius: 10,
     alignItems: 'center',
   },
   btnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   error: { color: Colors.danger, fontSize: 13, fontWeight: '600' },
+  productCard: {
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  productInfo: { flex: 1, gap: 4 },
   card: {
     backgroundColor: Colors.card,
     borderWidth: 1,

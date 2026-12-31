@@ -42,13 +42,48 @@ export function countCartItems(items: CartItem[]): number {
   return items.reduce((acc, item) => acc + item.quantity, 0);
 }
 
+const PH_PHONE_RE = /^\+639\d{9}$/;
+
+export function extractPhPhoneDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('639') && digits.length >= 12) {
+    return digits.slice(3, 12);
+  }
+  if (digits.startsWith('09') && digits.length >= 11) {
+    return digits.slice(2, 11);
+  }
+  return digits.slice(0, 9);
+}
+
+export function formatPhPhone(nineDigits: string): string {
+  const digits = nineDigits.replace(/\D/g, '').slice(0, 9);
+  return digits ? `+639${digits}` : '';
+}
+
+export function isValidPhPhone(phone: string): boolean {
+  return PH_PHONE_RE.test(phone.trim());
+}
+
+export function formatFullName(parts: {
+  lastName: string;
+  firstName: string;
+  middleInitial?: string;
+}): string {
+  const last = parts.lastName.trim();
+  const first = parts.firstName.trim();
+  const miLetter = (parts.middleInitial ?? '').replace(/[^a-zA-Z]/g, '').slice(0, 1).toUpperCase();
+  if (!last && !first) return '';
+  if (!last) return first;
+  if (!first) return last;
+  return miLetter ? `${last}, ${first} ${miLetter}.` : `${last}, ${first}`;
+}
+
 export function validateDeliveryDetails(details: DeliveryDetails): string | null {
   if (!details.address || details.address.trim().length < 5) {
     return 'Delivery address must be at least 5 characters.';
   }
-  const phoneDigits = (details.phone ?? '').replace(/\D/g, '');
-  if (phoneDigits.length < 7) {
-    return 'Valid contact phone number is required.';
+  if (!details.phone || !isValidPhPhone(details.phone)) {
+    return 'Contact phone must be +639 followed by 9 digits.';
   }
   if (
     details.lat != null &&
@@ -71,7 +106,9 @@ export function validateAuthInput(input: {
   mode: 'signin' | 'signup';
   email: string;
   password: string;
-  fullName?: string;
+  lastName?: string;
+  firstName?: string;
+  middleInitial?: string;
   phone?: string;
 }): string | null {
   const email = input.email.trim();
@@ -82,14 +119,14 @@ export function validateAuthInput(input: {
     return 'Password must be at least 6 characters.';
   }
   if (input.mode === 'signup') {
-    if (!input.fullName || input.fullName.trim().length < 2) {
-      return 'Full name must be at least 2 characters.';
+    if (!input.lastName || input.lastName.trim().length < 2) {
+      return 'Last name must be at least 2 characters.';
     }
-    if (input.phone && input.phone.trim().length > 0) {
-      const digits = input.phone.replace(/\D/g, '');
-      if (digits.length < 7) {
-        return 'Phone number must have at least 7 digits.';
-      }
+    if (!input.firstName || input.firstName.trim().length < 2) {
+      return 'First name must be at least 2 characters.';
+    }
+    if (input.phone && input.phone.trim().length > 0 && !isValidPhPhone(input.phone)) {
+      return 'Phone number must be +639 followed by 9 digits.';
     }
   }
   return null;

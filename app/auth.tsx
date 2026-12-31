@@ -2,7 +2,12 @@ import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Colors, Fonts } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
-import { checkSpamGuard, validateAuthInput } from '../lib/orderLogic';
+import {
+  checkSpamGuard,
+  formatFullName,
+  formatPhPhone,
+  validateAuthInput,
+} from '../lib/orderLogic';
 import type { UserRole } from '../lib/types';
 
 const ROLES: UserRole[] = ['customer', 'vendor', 'delivery'];
@@ -12,8 +17,10 @@ export default function AuthScreen() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [middleInitial, setMiddleInitial] = useState('');
+  const [phoneDigits, setPhoneDigits] = useState('');
   const [role, setRole] = useState<UserRole>('customer');
   const [honeypot, setHoneypot] = useState('');
   const lastSubmitAt = useRef(0);
@@ -23,12 +30,13 @@ export default function AuthScreen() {
   if (session) {
     return (
       <View style={styles.container}>
-        <Text style={styles.heading}>Signed In</Text>
+        <Text style={styles.heading}>Signed in</Text>
         <Text style={styles.info}>Email: {session.user.email}</Text>
         <Text style={styles.info}>Name: {profile?.full_name || '—'}</Text>
+        {profile?.phone ? <Text style={styles.info}>Phone: {profile.phone}</Text> : null}
         <Text style={styles.info}>Role: {profile?.role || 'customer'}</Text>
         <Pressable style={styles.btnDanger} onPress={signOut}>
-          <Text style={styles.btnText}>Sign Out</Text>
+          <Text style={styles.btnText}>Sign out</Text>
         </Pressable>
       </View>
     );
@@ -42,7 +50,17 @@ export default function AuthScreen() {
       setMessage(spamErr);
       return;
     }
-    const validationErr = validateAuthInput({ mode, email, password, fullName, phone });
+
+    const formattedPhone = formatPhPhone(phoneDigits);
+    const validationErr = validateAuthInput({
+      mode,
+      email,
+      password,
+      lastName,
+      firstName,
+      middleInitial,
+      phone: formattedPhone,
+    });
     if (validationErr) {
       setMessage(validationErr);
       return;
@@ -51,14 +69,15 @@ export default function AuthScreen() {
     lastSubmitAt.current = now;
     setBusy(true);
     try {
+      const fullName = formatFullName({ lastName, firstName, middleInitial });
       const err =
         mode === 'signin'
           ? await signIn(email.trim(), password)
           : await signUp({
               email: email.trim(),
               password,
-              fullName: fullName.trim(),
-              phone: phone.trim(),
+              fullName,
+              phone: formattedPhone,
               role,
             });
       setMessage(
@@ -77,7 +96,7 @@ export default function AuthScreen() {
           onPress={() => setMode('signin')}
         >
           <Text style={[styles.tabText, mode === 'signin' && styles.tabTextActive]}>
-            Sign In
+            Sign in
           </Text>
         </Pressable>
         <Pressable
@@ -85,7 +104,7 @@ export default function AuthScreen() {
           onPress={() => setMode('signup')}
         >
           <Text style={[styles.tabText, mode === 'signup' && styles.tabTextActive]}>
-            Sign Up
+            Sign up
           </Text>
         </Pressable>
       </View>
@@ -94,17 +113,39 @@ export default function AuthScreen() {
         <>
           <TextInput
             style={styles.input}
-            placeholder="Full Name"
-            value={fullName}
-            onChangeText={setFullName}
+            placeholder="Last name"
+            value={lastName}
+            onChangeText={setLastName}
           />
-          <TextInput
-            style={styles.input}
-            placeholder="Phone (09XX-XXX-XXXX)"
-            keyboardType="phone-pad"
-            value={phone}
-            onChangeText={setPhone}
-          />
+          <View style={styles.nameRow}>
+            <TextInput
+              style={[styles.input, styles.firstNameInput]}
+              placeholder="First name"
+              value={firstName}
+              onChangeText={setFirstName}
+            />
+            <TextInput
+              style={[styles.input, styles.miInput]}
+              placeholder="M.I."
+              maxLength={2}
+              autoCapitalize="characters"
+              value={middleInitial}
+              onChangeText={(v) => setMiddleInitial(v.replace(/[^a-zA-Z.]/g, '').slice(0, 2))}
+            />
+          </View>
+          <View style={styles.phoneRow}>
+            <View style={styles.phonePrefix}>
+              <Text style={styles.phonePrefixText}>+639</Text>
+            </View>
+            <TextInput
+              style={[styles.input, styles.phoneInput]}
+              placeholder="9 digits (e.g. 171234567)"
+              keyboardType="number-pad"
+              maxLength={9}
+              value={phoneDigits}
+              onChangeText={(v) => setPhoneDigits(v.replace(/\D/g, '').slice(0, 9))}
+            />
+          </View>
           <View style={styles.roleRow}>
             {ROLES.map((r) => (
               <Pressable
@@ -148,7 +189,7 @@ export default function AuthScreen() {
 
       <Pressable style={styles.btn} disabled={busy} onPress={handleSubmit}>
         <Text style={styles.btnText}>
-          {busy ? 'Please wait...' : mode === 'signin' ? 'Sign In' : 'Create Account'}
+          {busy ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account'}
         </Text>
       </Pressable>
     </ScrollView>
@@ -178,6 +219,20 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   tabText: { fontWeight: '600', color: Colors.text },
   tabTextActive: { color: '#fff' },
+  nameRow: { flexDirection: 'row', gap: 8 },
+  firstNameInput: { flex: 1 },
+  miInput: { width: 76, textAlign: 'center' },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  phonePrefix: {
+    backgroundColor: Colors.primaryTint,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  phonePrefixText: { fontWeight: '700', fontSize: 15, color: Colors.primary },
+  phoneInput: { flex: 1 },
   input: {
     backgroundColor: Colors.card,
     borderWidth: 1,

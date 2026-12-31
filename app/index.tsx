@@ -87,8 +87,8 @@ export default function CatalogScreen() {
               Steamed in banana leaf, delivered warm today.
             </Text>
             <Text style={styles.heroSub}>
-              Small-batch Filipino suman prepared each morning. Pick your flavors below and track
-              your delivery live.
+              Small-batch Filipino suman, tablea, and torta prepared fresh each morning. Pick your
+              favorites below and track your delivery live.
             </Text>
           </View>
         </View>

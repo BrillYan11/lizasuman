@@ -6,7 +6,11 @@ import {
   calculateCartTotal,
   checkSpamGuard,
   countCartItems,
+  extractPhPhoneDigits,
+  formatFullName,
+  formatPhPhone,
   getStaffNavAccess,
+  isValidPhPhone,
   nextOrderStatus,
   removeFromCart,
   updateCartQuantity,
@@ -56,15 +60,16 @@ test('zero stock product is ignored on add', () => {
 });
 
 test('delivery validation and order payload snapshot', () => {
-  assert.ok(validateDeliveryDetails({ address: '123', phone: '09171234567' }));
-  assert.ok(validateDeliveryDetails({ address: '123 Rizal St', phone: '123' }));
+  assert.ok(validateDeliveryDetails({ address: '123', phone: '+639171234567' }));
+  assert.ok(validateDeliveryDetails({ address: '123 Rizal St', phone: '09171234567' }));
+  assert.ok(validateDeliveryDetails({ address: '123 Rizal St', phone: '+63917123' }));
   assert.ok(
-    validateDeliveryDetails({ address: '123 Rizal St', phone: '09171234567', lat: 99 })
+    validateDeliveryDetails({ address: '123 Rizal St', phone: '+639171234567', lat: 99 })
   );
   assert.equal(
     validateDeliveryDetails({
       address: '123 Rizal St, Makati',
-      phone: '09171234567',
+      phone: '+639171234567',
       lat: 14.5547,
       lng: 121.0244,
     }),
@@ -74,7 +79,7 @@ test('delivery validation and order payload snapshot', () => {
   const cart = addToCart(addToCart([], plain), ube);
   const payload = buildOrderPayload('user-1', cart, {
     address: '  123 Rizal St, Makati  ',
-    phone: '09171234567',
+    phone: '+639171234567',
     lat: 14.5547,
     lng: 121.0244,
   });
@@ -97,17 +102,38 @@ test('order status progression', () => {
 });
 
 test('auth, product, and spam guard validation', () => {
+  assert.equal(
+    formatFullName({ lastName: 'Dela Cruz', firstName: 'Juan', middleInitial: 'm' }),
+    'Dela Cruz, Juan M.'
+  );
+  assert.equal(formatFullName({ lastName: 'Reyes', firstName: 'Liza' }), 'Reyes, Liza');
+
+  assert.equal(extractPhPhoneDigits('+639171234567'), '171234567');
+  assert.equal(extractPhPhoneDigits('0917-123-4567'), '171234567');
+  assert.equal(formatPhPhone('171234567'), '+639171234567');
+  assert.equal(isValidPhPhone('+639171234567'), true);
+  assert.equal(isValidPhPhone('+63917123'), false);
+
   assert.ok(validateAuthInput({ mode: 'signin', email: 'bad-email', password: 'password1' }));
   assert.ok(validateAuthInput({ mode: 'signin', email: 'a@b.com', password: '123' }));
   assert.equal(validateAuthInput({ mode: 'signin', email: 'a@b.com', password: 'secret1' }), null);
-  assert.ok(validateAuthInput({ mode: 'signup', email: 'a@b.com', password: 'secret1', fullName: 'A' }));
   assert.ok(
     validateAuthInput({
       mode: 'signup',
       email: 'a@b.com',
       password: 'secret1',
-      fullName: 'Liza Cruz',
-      phone: 'abc',
+      lastName: 'A',
+      firstName: 'Liza',
+    })
+  );
+  assert.ok(
+    validateAuthInput({
+      mode: 'signup',
+      email: 'a@b.com',
+      password: 'secret1',
+      lastName: 'Cruz',
+      firstName: 'Liza',
+      phone: '+639123',
     })
   );
   assert.equal(
@@ -115,8 +141,10 @@ test('auth, product, and spam guard validation', () => {
       mode: 'signup',
       email: 'a@b.com',
       password: 'secret1',
-      fullName: 'Liza Cruz',
-      phone: '0917-123-4567',
+      lastName: 'Cruz',
+      firstName: 'Liza',
+      middleInitial: 'A',
+      phone: '+639171234567',
     }),
     null
   );
