@@ -1,0 +1,179 @@
+{
+  "nodes": [
+    {
+      "id": "1000000000000001",
+      "type": "group",
+      "x": -40,
+      "y": -40,
+      "width": 840,
+      "height": 340,
+      "label": "Frontend UI (Expo Router)",
+      "color": "4"
+    },
+    {
+      "id": "1000000000000002",
+      "type": "group",
+      "x": -40,
+      "y": 360,
+      "width": 840,
+      "height": 300,
+      "label": "State & Domain Logic",
+      "color": "5"
+    },
+    {
+      "id": "1000000000000003",
+      "type": "group",
+      "x": 860,
+      "y": -40,
+      "width": 440,
+      "height": 700,
+      "label": "Backend, Design & Delivery",
+      "color": "2"
+    },
+    {
+      "id": "2000000000000001",
+      "type": "file",
+      "x": 0,
+      "y": 10,
+      "width": 360,
+      "height": 250,
+      "file": "Screens & Routing.md",
+      "color": "4"
+    },
+    {
+      "id": "2000000000000002",
+      "type": "file",
+      "x": 410,
+      "y": 10,
+      "width": 360,
+      "height": 250,
+      "file": "Components.md",
+      "color": "4"
+    },
+    {
+      "id": "2000000000000003",
+      "type": "file",
+      "x": 0,
+      "y": 400,
+      "width": 360,
+      "height": 230,
+      "file": "Hooks & State.md",
+      "color": "5"
+    },
+    {
+      "id": "2000000000000004",
+      "type": "file",
+      "x": 410,
+      "y": 400,
+      "width": 360,
+      "height": 230,
+      "file": "Domain Logic & Tests.md",
+      "color": "5"
+    },
+    {
+      "id": "2000000000000005",
+      "type": "file",
+      "x": 900,
+      "y": 10,
+      "width": 360,
+      "height": 190,
+      "file": "Design System.md",
+      "color": "3"
+    },
+    {
+      "id": "2000000000000006",
+      "type": "file",
+      "x": 900,
+      "y": 230,
+      "width": 360,
+      "height": 190,
+      "file": "Database & Security.md",
+      "color": "2"
+    },
+    {
+      "id": "2000000000000007",
+      "type": "file",
+      "x": 900,
+      "y": 450,
+      "width": 360,
+      "height": 180,
+      "file": "Deployment & CI.md",
+      "color": "6"
+    },
+    {
+      "id": "2000000000000008",
+      "type": "file",
+      "x": 210,
+      "y": -290,
+      "width": 360,
+      "height": 190,
+      "file": "Home.md",
+      "color": "#163A24"
+    }
+  ],
+  "edges": [
+    {
+      "id": "3000000000000001",
+      "fromNode": "2000000000000008",
+      "fromSide": "bottom",
+      "toNode": "2000000000000001",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "entry routes"
+    },
+    {
+      "id": "3000000000000002",
+      "fromNode": "2000000000000001",
+      "fromSide": "right",
+      "toNode": "2000000000000002",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "renders"
+    },
+    {
+      "id": "3000000000000003",
+      "fromNode": "2000000000000001",
+      "fromSide": "bottom",
+      "toNode": "2000000000000003",
+      "toSide": "top",
+      "toEnd": "arrow",
+      "label": "reads session & bag"
+    },
+    {
+      "id": "3000000000000004",
+      "fromNode": "2000000000000003",
+      "fromSide": "right",
+      "toNode": "2000000000000004",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "uses pure logic"
+    },
+    {
+      "id": "3000000000000005",
+      "fromNode": "2000000000000002",
+      "fromSide": "right",
+      "toNode": "2000000000000005",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "styled by"
+    },
+    {
+      "id": "3000000000000006",
+      "fromNode": "2000000000000003",
+      "fromSide": "right",
+      "toNode": "2000000000000006",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "queries & RLS"
+    },
+    {
+      "id": "3000000000000007",
+      "fromNode": "2000000000000004",
+      "fromSide": "right",
+      "toNode": "2000000000000007",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "verified in CI"
+    }
+  ]
+}
