@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts, formatStatusLabel } from '../constants/Colors';
 import { validateProductInput } from '../lib/orderLogic';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { OrderRecord, Product } from '../lib/types';
@@ -106,12 +106,17 @@ export default function VendorPanelScreen() {
         </View>
       ))}
 
-      <Text style={styles.heading}>Recent Orders ({orders.length})</Text>
+      <Text style={styles.heading}>Recent orders ({orders.length})</Text>
       {orders.map((o) => (
         <View key={o.id} style={styles.card}>
-          <Text style={styles.bold}>
-            #{o.id.slice(0, 8)} — {o.status.toUpperCase()} — ₱{Number(o.total_price).toFixed(2)}
-          </Text>
+          <View style={styles.orderTop}>
+            <Text style={styles.bold}>
+              Order #{o.id.slice(0, 8)} · ₱{Number(o.total_price).toFixed(2)}
+            </Text>
+            <View style={styles.pill}>
+              <Text style={styles.pillText}>{formatStatusLabel(o.status)}</Text>
+            </View>
+          </View>
           <Text style={styles.muted}>{o.delivery_address}</Text>
           {o.status === 'pending' ? (
             <View style={styles.row}>
@@ -119,7 +124,7 @@ export default function VendorPanelScreen() {
                 style={styles.btn}
                 onPress={() => updateOrderStatus(o.id, 'confirmed')}
               >
-                <Text style={styles.btnText}>Confirm</Text>
+                <Text style={styles.btnText}>Confirm order</Text>
               </Pressable>
               <Pressable
                 style={styles.btnDanger}
@@ -136,18 +141,40 @@ export default function VendorPanelScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 10 },
+  container: {
+    padding: 20,
+    gap: 10,
+    width: '100%',
+    maxWidth: 780,
+    alignSelf: 'center',
+  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  heading: { fontSize: 17, fontWeight: '700', color: Colors.text, marginTop: 10 },
+  heading: {
+    fontFamily: Fonts.display,
+    fontSize: 19,
+    fontWeight: '700',
+    color: Colors.text,
+    marginTop: 12,
+  },
   input: {
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 12,
+    borderRadius: 10,
+    paddingHorizontal: 14,
     paddingVertical: 10,
+    fontSize: 14,
+    color: Colors.text,
   },
-  row: { flexDirection: 'row', gap: 10 },
+  row: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  orderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  pill: {
+    backgroundColor: Colors.primaryTint,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 99,
+  },
+  pillText: { color: Colors.primary, fontWeight: '600', fontSize: 12 },
   half: { flex: 1 },
   btn: {
     backgroundColor: Colors.primary,
@@ -163,16 +190,16 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
   },
-  btnText: { color: '#fff', fontWeight: '700' },
-  error: { color: Colors.danger, fontSize: 13 },
+  btnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  error: { color: Colors.danger, fontSize: 13, fontWeight: '600' },
   card: {
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 8,
-    padding: 12,
-    gap: 4,
+    borderRadius: 12,
+    padding: 14,
+    gap: 6,
   },
-  bold: { fontWeight: '700', color: Colors.text },
+  bold: { fontWeight: '700', color: Colors.text, fontSize: 15 },
   muted: { color: Colors.muted, fontSize: 13 },
 });

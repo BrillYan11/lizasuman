@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts, formatStatusLabel } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { OrderRecord } from '../lib/types';
@@ -62,14 +62,17 @@ export default function OrdersScreen() {
       <FlatList
         data={orders}
         keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
         ListEmptyComponent={
           <Text style={styles.muted}>{loading ? 'Loading...' : 'No orders yet.'}</Text>
         }
         renderItem={({ item }) => (
           <View style={styles.card}>
             <View style={styles.row}>
-              <Text style={styles.id}>#{item.id.slice(0, 8)}</Text>
-              <Text style={styles.status}>{item.status.toUpperCase()}</Text>
+              <Text style={styles.id}>Order #{item.id.slice(0, 8)}</Text>
+              <View style={styles.pill}>
+                <Text style={styles.status}>{formatStatusLabel(item.status)}</Text>
+              </View>
             </View>
             <Text style={styles.addr}>{item.delivery_address}</Text>
             <Text style={styles.price}>₱{Number(item.total_price).toFixed(2)}</Text>
@@ -81,21 +84,27 @@ export default function OrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
+  container: { flex: 1, backgroundColor: Colors.background },
+  list: { padding: 16, width: '100%', maxWidth: 780, alignSelf: 'center', gap: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  muted: { color: Colors.muted, textAlign: 'center' },
+  muted: { color: Colors.muted, textAlign: 'center', fontSize: 14 },
   card: {
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 10,
-    gap: 4,
+    borderRadius: 12,
+    padding: 16,
+    gap: 6,
   },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  id: { fontWeight: '700', color: Colors.text },
-  status: { fontWeight: '700', color: Colors.primary, fontSize: 12 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  id: { fontFamily: Fonts.display, fontWeight: '700', fontSize: 16, color: Colors.text },
+  pill: {
+    backgroundColor: Colors.primaryTint,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 99,
+  },
+  status: { fontWeight: '600', color: Colors.primary, fontSize: 12 },
   addr: { color: Colors.muted, fontSize: 13 },
-  price: { fontWeight: '700', color: Colors.accent, marginTop: 4 },
+  price: { fontWeight: '700', color: Colors.accent, fontSize: 15, marginTop: 2 },
 });

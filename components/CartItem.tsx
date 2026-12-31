@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts } from '../constants/Colors';
 import type { CartItem as CartItemType } from '../lib/types';
 
 interface Props {
@@ -17,25 +17,31 @@ export function CartItem({ item, onChangeQuantity, onRemove }: Props) {
       <View style={styles.info}>
         <Text style={styles.name}>{item.product.name}</Text>
         <Text style={styles.sub}>
-          ₱{Number(item.product.price).toFixed(2)} x {item.quantity} = ₱
-          {subtotal.toFixed(2)}
+          ₱{Number(item.product.price).toFixed(2)} each · Subtotal ₱{subtotal.toFixed(2)}
         </Text>
       </View>
       <View style={styles.controls}>
         <Pressable
           style={styles.qtyBtn}
+          accessibilityRole="button"
+          accessibilityLabel={`Decrease ${item.product.name} quantity`}
           onPress={() => onChangeQuantity(item.product.id, -1)}
         >
-          <Text style={styles.qtyText}>-</Text>
+          <Text style={styles.qtyText}>−</Text>
         </Pressable>
         <Text style={styles.qty}>{item.quantity}</Text>
         <Pressable
           style={styles.qtyBtn}
+          accessibilityRole="button"
+          accessibilityLabel={`Increase ${item.product.name} quantity`}
           onPress={() => onChangeQuantity(item.product.id, 1)}
         >
           <Text style={styles.qtyText}>+</Text>
         </Pressable>
-        <Pressable onPress={() => onRemove(item.product.id)}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onRemove(item.product.id)}
+        >
           <Text style={styles.remove}>Remove</Text>
         </Pressable>
       </View>
@@ -46,24 +52,23 @@ export function CartItem({ item, onChangeQuantity, onRemove }: Props) {
 const styles = StyleSheet.create({
   row: {
     backgroundColor: Colors.card,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 12,
-    marginBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
-  info: { flex: 1 },
-  name: { fontSize: 15, fontWeight: '700', color: Colors.text },
-  sub: { fontSize: 13, color: Colors.muted, marginTop: 4 },
+  info: { flex: 1, gap: 4 },
+  name: { fontFamily: Fonts.display, fontSize: 16, fontWeight: '600', color: Colors.text },
+  sub: { fontFamily: Fonts.body, fontSize: 13, color: Colors.muted },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   qtyBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 6,
+    width: 32,
+    height: 32,
+    borderRadius: 8,
     backgroundColor: Colors.background,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -71,6 +76,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   qtyText: { fontSize: 16, fontWeight: '700', color: Colors.text },
-  qty: { minWidth: 20, textAlign: 'center', fontWeight: '600' },
-  remove: { color: Colors.danger, fontSize: 12, fontWeight: '600', marginLeft: 4 },
+  qty: { minWidth: 22, textAlign: 'center', fontWeight: '700', color: Colors.text },
+  remove: { color: Colors.danger, fontSize: 13, fontWeight: '600', marginLeft: 4 },
 });

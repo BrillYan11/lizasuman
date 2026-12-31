@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ProductCard } from '../components/ProductCard';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { DEMO_PRODUCTS, isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -17,7 +17,7 @@ import type { Product } from '../lib/types';
 
 export default function CatalogScreen() {
   const router = useRouter();
-  const { addItem, count, total } = useCart();
+  const { items, addItem, count, total } = useCart();
   const { session, profile } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,116 +50,276 @@ export default function CatalogScreen() {
     };
   }, []);
 
+  const qtyById = new Map(items.map((i) => [i.product.id, i.quantity]));
+
   return (
-    <View style={styles.container}>
-      <View style={styles.navBar}>
-        <Pressable style={styles.navPill} onPress={() => router.push('/auth')}>
-          <Text style={styles.navText}>
-            {session ? profile?.full_name || 'Account' : 'Sign In'}
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.heroBand}>
+          <View style={styles.heroInner}>
+            <View style={styles.topBar}>
+              <Text style={styles.brand}>SumanExpress</Text>
+              <View style={styles.navLinks}>
+                <Pressable style={styles.navLink} onPress={() => router.push('/auth')}>
+                  <Text style={styles.navLinkText}>
+                    {session ? profile?.full_name || 'Account' : 'Sign in'}
+                  </Text>
+                </Pressable>
+                <Pressable style={styles.navLink} onPress={() => router.push('/orders')}>
+                  <Text style={styles.navLinkText}>Orders</Text>
+                </Pressable>
+                <Pressable style={styles.navLink} onPress={() => router.push('/delivery')}>
+                  <Text style={styles.navLinkText}>Delivery</Text>
+                </Pressable>
+                <Pressable style={styles.navLink} onPress={() => router.push('/vendor')}>
+                  <Text style={styles.navLinkText}>Vendor</Text>
+                </Pressable>
+              </View>
+            </View>
+
+            <Text style={styles.heroTitle}>
+              Steamed in banana leaf, delivered warm today.
+            </Text>
+            <Text style={styles.heroSub}>
+              Small-batch Filipino suman prepared each morning. Pick your flavors below and track
+              your delivery live.
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.main}>
+          {!isSupabaseConfigured ? (
+            <View style={styles.notice}>
+              <Text style={styles.noticeText}>
+                Demo catalog active. Connect Supabase in .env for live inventory and orders.
+              </Text>
+            </View>
+          ) : null}
+
+          {error ? <Text style={styles.error}>Could not load live menu: {error}</Text> : null}
+
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Today&apos;s batch</Text>
+            {!loading ? (
+              <Text style={styles.sectionCount}>{products.length} varieties</Text>
+            ) : null}
+          </View>
+
+          {loading ? (
+            <View style={styles.loadingBox}>
+              <ActivityIndicator size="large" color={Colors.primary} />
+            </View>
+          ) : products.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No suman listed yet</Text>
+              <Text style={styles.emptySub}>
+                Add today&apos;s batch from the Vendor panel to open ordering.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.menuSheet}>
+              {products.map((item, idx) => (
+                <ProductCard
+                  key={item.id}
+                  product={item}
+                  inCartQty={qtyById.get(item.id) ?? 0}
+                  isLast={idx === products.length - 1}
+                  onAdd={addItem}
+                />
+              ))}
+            </View>
+          )}
+
+          <View style={styles.footer}>
+            <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link">
+              <Text style={styles.footerLink}>Privacy policy</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/terms')} accessibilityRole="link">
+              <Text style={styles.footerLink}>Terms of service</Text>
+            </Pressable>
+          </View>
+        </View>
+      </ScrollView>
+
+      <View style={styles.ctaDock}>
+        <Pressable
+          style={styles.ctaBar}
+          accessibilityRole="button"
+          onPress={() => router.push('/cart')}
+        >
+          <Text style={styles.ctaLeft}>
+            {count > 0 ? `Review order (${count})` : 'Order fresh suman'}
           </Text>
-        </Pressable>
-        <Pressable style={styles.navPill} onPress={() => router.push('/orders')}>
-          <Text style={styles.navText}>Orders</Text>
-        </Pressable>
-        <Pressable style={styles.navPill} onPress={() => router.push('/delivery')}>
-          <Text style={styles.navText}>Delivery</Text>
-        </Pressable>
-        <Pressable style={styles.navPill} onPress={() => router.push('/vendor')}>
-          <Text style={styles.navText}>Vendor</Text>
+          <Text style={styles.ctaRight}>
+            {count > 0 ? `₱${total.toFixed(2)}` : 'View bag'}
+          </Text>
         </Pressable>
       </View>
-
-      {!isSupabaseConfigured ? (
-        <View style={styles.banner}>
-          <Text style={styles.bannerText}>
-            Demo mode: set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in .env to connect Supabase.
-          </Text>
-        </View>
-      ) : null}
-
-      {error ? <Text style={styles.error}>Supabase error: {error}</Text> : null}
-
-      {loading ? (
-        <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 32 }} />
-      ) : (
-        <FlatList
-          data={products}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingBottom: 110 }}
-          renderItem={({ item }) => <ProductCard product={item} onAdd={addItem} />}
-          ListEmptyComponent={
-            <Text style={styles.empty}>No suman products yet. Add items in Vendor Panel.</Text>
-          }
-          ListFooterComponent={
-            <View style={styles.footer}>
-              <Pressable onPress={() => router.push('/privacy')} accessibilityRole="link">
-                <Text style={styles.footerLink}>Privacy Policy</Text>
-              </Pressable>
-              <Text style={styles.footerDot}>•</Text>
-              <Pressable onPress={() => router.push('/terms')} accessibilityRole="link">
-                <Text style={styles.footerLink}>Terms of Service</Text>
-              </Pressable>
-            </View>
-          }
-        />
-      )}
-
-      <Pressable
-        style={styles.cartBar}
-        accessibilityRole="button"
-        onPress={() => router.push('/cart')}
-      >
-        <Text style={styles.cartBarText}>
-          {count > 0
-            ? `Order Now — Cart (${count}) • ₱${total.toFixed(2)}`
-            : 'Order Fresh Suman — View Cart'}
-        </Text>
-      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  navBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  navPill: {
-    backgroundColor: Colors.card,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
+  screen: { flex: 1, backgroundColor: Colors.background },
+  scrollContent: { paddingBottom: 112 },
+  heroBand: {
+    backgroundColor: Colors.primary,
+    paddingTop: 22,
+    paddingBottom: 34,
+    paddingHorizontal: 20,
   },
-  navText: { fontSize: 13, fontWeight: '600', color: Colors.primaryDark },
-  banner: {
-    backgroundColor: '#FFF4E0',
+  heroInner: {
+    width: '100%',
+    maxWidth: 780,
+    alignSelf: 'center',
+    gap: 14,
+  },
+  topBar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 8,
+  },
+  brand: {
+    fontFamily: Fonts.display,
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  navLinks: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  navLink: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  navLinkText: {
+    fontFamily: Fonts.body,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  heroTitle: {
+    fontFamily: Fonts.display,
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    maxWidth: 560,
+  },
+  heroSub: {
+    fontFamily: Fonts.body,
+    fontSize: 15,
+    lineHeight: 23,
+    color: 'rgba(255, 255, 255, 0.86)',
+    maxWidth: 540,
+  },
+  main: {
+    width: '100%',
+    maxWidth: 780,
+    alignSelf: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 24,
+  },
+  notice: {
+    backgroundColor: Colors.accentTint,
     borderColor: Colors.accent,
     borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 12,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 16,
   },
-  bannerText: { fontSize: 12, color: Colors.text },
-  error: { color: Colors.danger, marginBottom: 8, fontSize: 13 },
-  empty: { textAlign: 'center', color: Colors.muted, marginTop: 40 },
+  noticeText: { fontSize: 13, color: Colors.text },
+  error: { color: Colors.danger, marginBottom: 12, fontSize: 13, fontWeight: '600' },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+  sectionTitle: {
+    fontFamily: Fonts.display,
+    fontSize: 22,
+    fontWeight: '700',
+    color: Colors.text,
+  },
+  sectionCount: {
+    fontFamily: Fonts.body,
+    fontSize: 13,
+    color: Colors.muted,
+    fontWeight: '500',
+  },
+  loadingBox: { paddingVertical: 48, alignItems: 'center' },
+  emptyBox: {
+    backgroundColor: Colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 28,
+    alignItems: 'center',
+    gap: 6,
+  },
+  emptyTitle: { fontFamily: Fonts.display, fontSize: 18, fontWeight: '600', color: Colors.text },
+  emptySub: { fontSize: 14, color: Colors.muted, textAlign: 'center' },
+  menuSheet: {
+    backgroundColor: Colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: 'hidden',
+  },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 16,
+    gap: 24,
+    paddingVertical: 24,
   },
-  footerLink: { fontSize: 13, color: Colors.primaryDark, textDecorationLine: 'underline' },
-  footerDot: { fontSize: 13, color: Colors.muted },
-  cartBar: {
+  footerLink: {
+    fontFamily: Fonts.body,
+    fontSize: 13,
+    color: Colors.muted,
+    textDecorationLine: 'underline',
+  },
+  ctaDock: {
     position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 16,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    backgroundColor: 'rgba(246, 247, 242, 0.94)',
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  ctaBar: {
+    width: '100%',
+    maxWidth: 748,
+    alignSelf: 'center',
     backgroundColor: Colors.primary,
     borderRadius: 12,
-    paddingVertical: 14,
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
-  cartBarText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  ctaLeft: {
+    fontFamily: Fonts.body,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 15,
+  },
+  ctaRight: {
+    fontFamily: Fonts.body,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 15,
+  },
 });

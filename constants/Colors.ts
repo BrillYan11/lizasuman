@@ -1,13 +1,49 @@
+import { Platform } from 'react-native';
+
 export const Colors = {
-  primary: '#2E6B3E',      // Banana leaf green (6.37:1 on white)
-  primaryDark: '#1E4A2A',  // Deep leaf green (9.96:1 on white)
-  accent: '#9A5512',       // Caramelized latik (5.42:1 on white, WCAG AA)
-  background: '#FBF8F3',   // Warm rice cream
+  primary: '#163A24',      // Deep banana-leaf green (12.6:1 on white)
+  primaryDark: '#0F2A1A',  // Darker leaf shade
+  primaryTint: '#E7F0E9',  // Soft young-leaf highlight
+  accent: '#8A450A',       // Dark muscovado sugar (6.4:1 on white, WCAG AA)
+  accentTint: '#FDF3E7',   // Warm muscovado wash
+  background: '#F6F7F2',   // Crisp rice-husk daylight
   card: '#FFFFFF',
-  text: '#1F2421',         // 14.9:1 on background
-  muted: '#525C56',        // 6.6:1 on background (WCAG AA)
-  border: '#E4DDD2',
-  disabledText: '#4A524D', // 6.1:1 on border (WCAG AA)
-  danger: '#C0392B',       // 5.45:1 on white
-  success: '#2E7D32',
+  text: '#111C15',         // Deep forest ink (16.5:1 on background)
+  muted: '#4B5D52',        // Palm-stem grey-green (6.4:1 on white, WCAG AA)
+  border: '#DCE3DC',       // Hairline leaf-vein divider
+  disabledText: '#4B5D52',
+  danger: '#B42318',       // 6.0:1 on white
+  dangerTint: '#FEF3F2',
+  success: '#166534',
+  successTint: '#ECFDF3',
 };
+
+export const Fonts = {
+  display: Platform.select({
+    web: '"Fraunces", Georgia, serif',
+    ios: 'Georgia',
+    android: 'serif',
+    default: 'serif',
+  }),
+  body: Platform.select({
+    web: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',
+    default: undefined,
+  }),
+};
+
+export function formatStatusLabel(status: string): string {
+  switch (status) {
+    case 'pending':
+      return 'Pending';
+    case 'confirmed':
+      return 'Confirmed';
+    case 'delivering':
+      return 'Out for delivery';
+    case 'delivered':
+      return 'Delivered';
+    case 'cancelled':
+      return 'Cancelled';
+    default:
+      return status;
+  }
+}

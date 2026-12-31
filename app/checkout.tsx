@@ -144,16 +144,22 @@ export default function CheckoutScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 14 },
+  container: {
+    padding: 20,
+    gap: 14,
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
+  },
   summary: {
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 8,
-    padding: 12,
+    borderRadius: 12,
+    padding: 14,
   },
-  summaryText: { fontWeight: '700', color: Colors.text },
-  error: { color: Colors.danger, fontSize: 13 },
+  summaryText: { fontWeight: '700', color: Colors.text, fontSize: 15 },
+  error: { color: Colors.danger, fontSize: 13, fontWeight: '600' },
   btn: {
     backgroundColor: Colors.primary,
     paddingVertical: 14,

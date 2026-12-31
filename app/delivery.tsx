@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Colors } from '../constants/Colors';
+import { Colors, Fonts, formatStatusLabel } from '../constants/Colors';
 import { nextOrderStatus } from '../lib/orderLogic';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { OrderRecord, OrderStatus } from '../lib/types';
@@ -57,22 +57,28 @@ export default function DeliveryDashboardScreen() {
       <FlatList
         data={orders}
         keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
         ListEmptyComponent={<Text style={styles.muted}>No active deliveries.</Text>}
         renderItem={({ item }) => {
           const next = nextOrderStatus(item.status);
           return (
             <View style={styles.card}>
-              <Text style={styles.title}>
-                Order #{item.id.slice(0, 8)} — {item.status.toUpperCase()}
-              </Text>
+              <View style={styles.row}>
+                <Text style={styles.title}>Order #{item.id.slice(0, 8)}</Text>
+                <View style={styles.pill}>
+                  <Text style={styles.pillText}>{formatStatusLabel(item.status)}</Text>
+                </View>
+              </View>
               <Text style={styles.addr}>{item.delivery_address}</Text>
               <View style={styles.actions}>
                 <Pressable style={styles.mapBtn} onPress={() => openMap(item)}>
-                  <Text style={styles.mapText}>Open Map</Text>
+                  <Text style={styles.mapText}>Open map</Text>
                 </Pressable>
                 {next ? (
                   <Pressable style={styles.btn} onPress={() => advance(item)}>
-                    <Text style={styles.btnText}>Mark {next}</Text>
+                    <Text style={styles.btnText}>
+                      {next === 'delivering' ? 'Start delivery' : 'Mark delivered'}
+                    </Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -85,35 +91,43 @@ export default function DeliveryDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
+  container: { flex: 1, backgroundColor: Colors.background },
+  list: { padding: 16, width: '100%', maxWidth: 780, alignSelf: 'center', gap: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  muted: { color: Colors.muted, textAlign: 'center', marginTop: 24 },
-  error: { color: Colors.danger, marginBottom: 8 },
+  muted: { color: Colors.muted, textAlign: 'center', marginTop: 24, fontSize: 14 },
+  error: { color: Colors.danger, padding: 16, fontWeight: '600' },
   card: {
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 10,
+    borderRadius: 12,
+    padding: 16,
     gap: 8,
   },
-  title: { fontWeight: '700', color: Colors.text },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  title: { fontFamily: Fonts.display, fontWeight: '700', fontSize: 16, color: Colors.text },
+  pill: {
+    backgroundColor: Colors.accentTint,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 99,
+  },
+  pillText: { color: Colors.accent, fontWeight: '600', fontSize: 12 },
   addr: { color: Colors.muted, fontSize: 13 },
-  actions: { flexDirection: 'row', gap: 10 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
   mapBtn: {
     borderWidth: 1,
     borderColor: Colors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 8,
   },
-  mapText: { color: Colors.primary, fontWeight: '600' },
+  mapText: { color: Colors.primary, fontWeight: '600', fontSize: 13 },
   btn: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 8,
   },
-  btnText: { color: '#fff', fontWeight: '700' },
+  btnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 });
