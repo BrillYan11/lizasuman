@@ -346,45 +346,24 @@ export default function VendorPanelScreen() {
       ) : (
         products.map((p) => (
           <View key={p.id} style={styles.productCard}>
-            {p.image_url ? (
-              <Image
-                source={{ uri: p.image_url }}
-                alt={p.name}
-                accessibilityLabel={p.name}
-                style={styles.thumb}
-              />
-            ) : null}
-            <View style={styles.productInfo}>
-              <Text style={styles.bold}>{p.name}</Text>
-              {p.description ? <Text style={styles.muted}>{p.description}</Text> : null}
-              <Text style={styles.price}>
-                ₱{Number(p.price).toFixed(2)} ({p.stock_quantity} in stock)
-              </Text>
-            </View>
-            <View style={styles.productActions}>
-              {confirmDeleteId === p.id ? (
-                <>
-                  <Pressable
-                    style={styles.confirmDeleteBtn}
-                    disabled={deletingId === p.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Confirm delete ${p.name}`}
-                    onPress={() => deleteProduct(p.id)}
-                  >
-                    <Text style={styles.confirmDeleteText}>
-                      {deletingId === p.id ? 'Deleting...' : 'Confirm'}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.cancelDeleteBtn}
-                    accessibilityRole="button"
-                    onPress={() => setConfirmDeleteId(null)}
-                  >
-                    <Text style={styles.cancelDeleteText}>Cancel</Text>
-                  </Pressable>
-                </>
-              ) : (
-                <>
+            <View style={styles.productMainRow}>
+              {p.image_url ? (
+                <Image
+                  source={{ uri: p.image_url }}
+                  alt={p.name}
+                  accessibilityLabel={p.name}
+                  style={styles.thumb}
+                />
+              ) : null}
+              <View style={styles.productInfo}>
+                <Text style={styles.bold}>{p.name}</Text>
+                {p.description ? <Text style={styles.muted}>{p.description}</Text> : null}
+                <Text style={styles.price}>
+                  ₱{Number(p.price).toFixed(2)} ({p.stock_quantity} in stock)
+                </Text>
+              </View>
+              {confirmDeleteId !== p.id ? (
+                <View style={styles.productActions}>
                   <Pressable
                     style={styles.editBtn}
                     accessibilityRole="button"
@@ -401,9 +380,35 @@ export default function VendorPanelScreen() {
                   >
                     <DeleteIcon />
                   </Pressable>
-                </>
-              )}
+                </View>
+              ) : null}
             </View>
+
+            {confirmDeleteId === p.id ? (
+              <View style={styles.deleteConfirmBar}>
+                <Text style={styles.deleteConfirmLabel}>Remove this product?</Text>
+                <View style={styles.productActions}>
+                  <Pressable
+                    style={styles.cancelDeleteBtn}
+                    accessibilityRole="button"
+                    onPress={() => setConfirmDeleteId(null)}
+                  >
+                    <Text style={styles.cancelDeleteText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.confirmDeleteBtn}
+                    disabled={deletingId === p.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Confirm delete ${p.name}`}
+                    onPress={() => deleteProduct(p.id)}
+                  >
+                    <Text style={styles.confirmDeleteText}>
+                      {deletingId === p.id ? 'Deleting...' : 'Confirm'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
           </View>
         ))
       )}
@@ -556,11 +561,30 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 12,
+  },
+  productMainRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  deleteConfirmBar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  deleteConfirmLabel: {
+    fontFamily: Fonts.body,
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.danger,
   },
   productInfo: { flex: 1, gap: 4 },
   card: {

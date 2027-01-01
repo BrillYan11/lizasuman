@@ -345,41 +345,81 @@ export default function CatalogScreen() {
         >
           <View style={styles.container}>
             {/* Modern Top Navbar */}
-            <View style={styles.topBar}>
-              <Text style={styles.brand}>SumanExpress</Text>
+            {isWide ? (
+              <View style={styles.topBar}>
+                <Text style={styles.brand}>SumanExpress</Text>
 
-              <View style={styles.navCenter}>
-                <Pressable style={styles.navTextBtn} onPress={scrollToMenu}>
-                  <Text style={[styles.navText, styles.navTextActive]}>Menu</Text>
-                </Pressable>
-                <Pressable style={styles.navTextBtn} onPress={() => router.push('/orders')}>
-                  <Text style={styles.navText}>Orders</Text>
-                </Pressable>
-                {showDelivery ? (
-                  <Pressable style={styles.navTextBtn} onPress={() => router.push('/delivery')}>
-                    <Text style={styles.navText}>Delivery</Text>
+                <View style={styles.navCenter}>
+                  <Pressable style={styles.navTextBtn} onPress={scrollToMenu}>
+                    <Text style={[styles.navText, styles.navTextActive]}>Menu</Text>
                   </Pressable>
-                ) : null}
-                {showVendor ? (
-                  <Pressable style={styles.navTextBtn} onPress={() => router.push('/vendor')}>
-                    <Text style={styles.navText}>Vendor</Text>
+                  <Pressable style={styles.navTextBtn} onPress={() => router.push('/orders')}>
+                    <Text style={styles.navText}>Orders</Text>
                   </Pressable>
-                ) : null}
-              </View>
+                  {showDelivery ? (
+                    <Pressable style={styles.navTextBtn} onPress={() => router.push('/delivery')}>
+                      <Text style={styles.navText}>Delivery</Text>
+                    </Pressable>
+                  ) : null}
+                  {showVendor ? (
+                    <Pressable style={styles.navTextBtn} onPress={() => router.push('/vendor')}>
+                      <Text style={styles.navText}>Vendor</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
 
-              <View style={styles.navActions}>
-                <Pressable style={styles.navTextBtn} onPress={() => router.push('/auth')}>
-                  <Text style={styles.navText}>
-                    {session ? profile?.full_name || 'Account' : 'Sign in'}
-                  </Text>
-                </Pressable>
-                <Pressable style={styles.navPrimaryPill} onPress={() => router.push('/cart')}>
-                  <Text style={styles.navPrimaryPillText}>
-                    {count > 0 ? `Bag (${count})` : 'Order now'}
-                  </Text>
-                </Pressable>
+                <View style={styles.navActions}>
+                  <Pressable style={styles.navTextBtn} onPress={() => router.push('/auth')}>
+                    <Text style={styles.navText} numberOfLines={1}>
+                      {session ? profile?.full_name || 'Account' : 'Sign in'}
+                    </Text>
+                  </Pressable>
+                  <Pressable style={styles.navPrimaryPill} onPress={() => router.push('/cart')}>
+                    <Text style={styles.navPrimaryPillText}>
+                      {count > 0 ? `Bag (${count})` : 'Order now'}
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
+            ) : (
+              <View style={styles.mobileHeader}>
+                <View style={styles.mobileHeaderTop}>
+                  <Text style={styles.brand}>SumanExpress</Text>
+                  <Pressable style={styles.navPrimaryPill} onPress={() => router.push('/cart')}>
+                    <Text style={styles.navPrimaryPillText}>
+                      {count > 0 ? `Bag (${count})` : 'Order now'}
+                    </Text>
+                  </Pressable>
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.mobileNavStrip}
+                >
+                  <Pressable style={[styles.mobileNavPill, styles.mobileNavPillActive]} onPress={scrollToMenu}>
+                    <Text style={[styles.mobileNavText, styles.mobileNavTextActive]}>Menu</Text>
+                  </Pressable>
+                  <Pressable style={styles.mobileNavPill} onPress={() => router.push('/orders')}>
+                    <Text style={styles.mobileNavText}>Orders</Text>
+                  </Pressable>
+                  {showDelivery ? (
+                    <Pressable style={styles.mobileNavPill} onPress={() => router.push('/delivery')}>
+                      <Text style={styles.mobileNavText}>Delivery</Text>
+                    </Pressable>
+                  ) : null}
+                  {showVendor ? (
+                    <Pressable style={styles.mobileNavPill} onPress={() => router.push('/vendor')}>
+                      <Text style={styles.mobileNavText}>Vendor</Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable style={styles.mobileNavPill} onPress={() => router.push('/auth')}>
+                    <Text style={styles.mobileNavText} numberOfLines={1}>
+                      {session ? 'Account' : 'Sign in'}
+                    </Text>
+                  </Pressable>
+                </ScrollView>
+              </View>
+            )}
 
             {/* Split Hero Grid */}
             <View style={[styles.heroGrid, isWide && styles.heroGridWide]}>
@@ -611,8 +651,8 @@ const styles = StyleSheet.create({
   /* Hero Band */
   heroBand: {
     backgroundColor: Colors.mintBg,
-    paddingTop: 22,
-    paddingBottom: 42,
+    paddingTop: 16,
+    paddingBottom: 38,
   },
   topBar: {
     flexDirection: 'row',
@@ -621,6 +661,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     marginBottom: 34,
+  },
+  mobileHeader: {
+    gap: 12,
+    marginBottom: 22,
+  },
+  mobileHeaderTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
+  mobileNavStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  mobileNavPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255, 255, 255, 0.78)',
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  mobileNavPillActive: {
+    backgroundColor: Colors.primaryTint,
+    borderColor: Colors.primary,
+  },
+  mobileNavText: {
+    fontFamily: Fonts.body,
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.muted,
+  },
+  mobileNavTextActive: {
+    color: Colors.primary,
+    fontWeight: '700',
   },
   brand: {
     fontFamily: Fonts.display,
@@ -693,11 +771,11 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontFamily: Fonts.display,
-    fontSize: 36,
-    lineHeight: 44,
+    fontSize: 32,
+    lineHeight: 39,
     fontWeight: '800',
     color: Colors.text,
-    letterSpacing: -0.9,
+    letterSpacing: -0.8,
   },
   heroTitleWide: {
     fontSize: 50,
@@ -1293,8 +1371,8 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: 'rgba(249, 251, 250, 0.94)',
+    paddingVertical: 11,
+    backgroundColor: Colors.card,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
   },
