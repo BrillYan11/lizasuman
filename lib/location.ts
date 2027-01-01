@@ -281,3 +281,101 @@ export async function getAccurateUserLocation(): Promise<AccurateLocationResult>
 
   return getNativeAccuratePosition();
 }
+
+export interface LiveLocationUpdate {
+  lat: number;
+  lng: number;
+  accuracy: number | null;
+}
+
+export async function watchAccurateUserLocation(
+  onUpdate: (loc: LiveLocationUpdate) => void,
+  onError: (message: string) => void,
+  minIntervalMs = 5000
+): Promise<() => void> {
+  let lastEmitAt = 0;
+
+  const emit = (loc: LiveLocationUpdate) => {
+    const now = Date.now();
+    if (lastEmitAt === 0 || now - lastEmitAt >= minIntervalMs) {
+      lastEmitAt = now;
+      onUpdate(loc);
+    }
+  };
+
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined' && window.isSecureContext === false) {
+      throw new Error('Live location sharing requires HTTPS.');
+    }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      throw new Error('Your browser does not support GPS location.');
+    }
+
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        emit({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy:
+            typeof position.coords.accuracy === 'number' &&
+            Number.isFinite(position.coords.accuracy)
+              ? position.coords.accuracy
+              : null,
+        });
+      },
+      (geoErr) => {
+        if (geoErr.code === 1) {
+          onError(
+            'Location permission denied. Allow location access in your browser settings to share live delivery location.'
+          );
+        } else if (geoErr.code === 2) {
+          onError('GPS signal unavailable. Enable Location Services on your device.');
+        } else {
+          onError('GPS update timed out. Retrying when signal returns...');
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0,
+      }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }
+
+  const Location = await import('expo-location');
+  const servicesEnabled = await Location.hasServicesEnabledAsync();
+  if (!servicesEnabled) {
+    throw new Error('Location services are turned off. Enable GPS in your device settings.');
+  }
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  if (status !== 'granted') {
+    throw new Error('Location permission denied. Allow location access in your app settings.');
+  }
+
+  const subscription = await Location.watchPositionAsync(
+    {
+      accuracy: Location.Accuracy.Highest,
+      timeInterval: minIntervalMs,
+      distanceInterval: 10,
+    },
+    (position) => {
+      emit({
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+        accuracy:
+          typeof position.coords.accuracy === 'number' &&
+          Number.isFinite(position.coords.accuracy)
+            ? position.coords.accuracy
+            : null,
+      });
+    }
+  );
+
+  return () => {
+    subscription.remove();
+  };
+}

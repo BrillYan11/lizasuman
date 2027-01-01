@@ -34,6 +34,91 @@ export function buildGoogleMapsUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${formatCoordinate(lat)},${formatCoordinate(lng)}`;
 }
 
+export function buildRiderTrackingMapUrl(
+  riderLat: number,
+  riderLng: number,
+  destLat?: number | null,
+  destLng?: number | null,
+  destAddress?: string | null
+): string {
+  const origin = `${formatCoordinate(riderLat)},${formatCoordinate(riderLng)}`;
+  if (
+    destLat != null &&
+    destLng != null &&
+    Number.isFinite(destLat) &&
+    Number.isFinite(destLng)
+  ) {
+    const dest = `${formatCoordinate(destLat)},${formatCoordinate(destLng)}`;
+    return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=driving`;
+  }
+  if (destAddress && destAddress.trim().length > 0) {
+    return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${encodeURIComponent(
+      destAddress.trim()
+    )}&travelmode=driving`;
+  }
+  return buildGoogleMapsUrl(riderLat, riderLng);
+}
+
+export function buildOsmEmbedUrl(lat: number, lng: number, delta = 0.006): string {
+  const minLng = (lng - delta).toFixed(6);
+  const minLat = (lat - delta).toFixed(6);
+  const maxLng = (lng + delta).toFixed(6);
+  const maxLat = (lat + delta).toFixed(6);
+  const markerLat = formatCoordinate(lat);
+  const markerLng = formatCoordinate(lng);
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${minLng}%2C${minLat}%2C${maxLng}%2C${maxLat}&layer=mapnik&marker=${markerLat}%2C${markerLng}`;
+}
+
+export function calculateDistanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const R = 6371;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c * 1000) / 1000;
+}
+
+export function formatDistance(km: number): string {
+  if (!Number.isFinite(km) || km < 0) return '—';
+  if (km < 1) {
+    return `${Math.max(10, Math.round(km * 1000))} m`;
+  }
+  return `${km.toFixed(1)} km`;
+}
+
+export function estimateDeliveryEtaMinutes(km: number, speedKmh = 20): number {
+  if (!Number.isFinite(km) || km <= 0) return 1;
+  const mins = Math.ceil((km / speedKmh) * 60);
+  return Math.max(2, mins);
+}
+
+export function formatUpdatedAgo(
+  isoString?: string | null,
+  nowMs = Date.now()
+): string {
+  if (!isoString) return 'Just now';
+  const parsed = Date.parse(isoString);
+  if (Number.isNaN(parsed)) return 'Just now';
+  const diffSec = Math.max(0, Math.floor((nowMs - parsed) / 1000));
+  if (diffSec < 10) return 'Just now';
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  return `${diffHr}h ago`;
+}
+
 export function selectBestPosition<T extends { accuracy: number | null }>(
   currentBest: T | null,
   candidate: T

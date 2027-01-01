@@ -11,15 +11,16 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <CartProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <Stack
           screenOptions={{
-            headerStyle: { backgroundColor: Colors.primary },
-            headerTintColor: '#FFFFFF',
+            headerStyle: { backgroundColor: Colors.card },
+            headerTintColor: Colors.text,
             headerTitleStyle: {
               fontFamily: Fonts.display,
               fontWeight: '700',
-              fontSize: 19,
+              fontSize: 18,
+              color: Colors.text,
             },
             headerShadowVisible: false,
             headerLeft: () => <HeaderBackButton />,

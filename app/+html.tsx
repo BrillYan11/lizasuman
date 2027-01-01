@@ -18,14 +18,14 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <title>{TITLE}</title>
         <meta name="description" content={DESCRIPTION} />
-        <meta name="theme-color" content="#163A24" />
+        <meta name="theme-color" content="#167956" />
         <link rel="canonical" href={SITE_URL} />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
 
@@ -50,12 +50,12 @@ export default function Root({ children }: PropsWithChildren) {
             __html: `
               body {
                 font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-                background-color: #F6F7F2;
-                color: #111C15;
+                background-color: #F9FBFA;
+                color: #191A15;
                 -webkit-font-smoothing: antialiased;
               }
               :focus-visible {
-                outline: 2px solid #163A24;
+                outline: 2px solid #167956;
                 outline-offset: 2px;
               }
               @media (prefers-reduced-motion: reduce) {

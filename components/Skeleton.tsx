@@ -36,19 +36,19 @@ function SkeletonBlock({
 
 export function MenuListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <View style={styles.menuSheet} accessibilityLabel="Loading menu">
+    <View style={styles.menuGrid} accessibilityLabel="Loading menu">
       {Array.from({ length: rows }).map((_, i) => (
-        <View key={i} style={[styles.menuRow, i < rows - 1 && styles.divider]}>
-          <SkeletonBlock width={64} height={64} radius={10} />
+        <View key={i} style={styles.menuCard}>
+          <SkeletonBlock width={56} height={56} radius={14} />
           <View style={styles.menuInfo}>
             <View style={styles.topLine}>
               <SkeletonBlock width="58%" height={18} />
-              <SkeletonBlock width={58} height={18} />
+              <SkeletonBlock width={62} height={24} radius={99} />
             </View>
             <SkeletonBlock width="88%" height={13} />
             <View style={styles.bottomLine}>
               <SkeletonBlock width={96} height={12} />
-              <SkeletonBlock width={88} height={32} radius={8} />
+              <SkeletonBlock width={96} height={34} radius={99} />
             </View>
           </View>
         </View>
@@ -78,23 +78,19 @@ const styles = StyleSheet.create({
   block: {
     backgroundColor: Colors.border,
   },
-  menuSheet: {
+  menuGrid: {
+    gap: 16,
+  },
+  menuCard: {
     backgroundColor: Colors.card,
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.border,
-    overflow: 'hidden',
-  },
-  menuRow: {
     flexDirection: 'row',
     paddingVertical: 18,
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     gap: 14,
     alignItems: 'flex-start',
-  },
-  divider: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
   menuInfo: { flex: 1, gap: 10 },
   topLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },

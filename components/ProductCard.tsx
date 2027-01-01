@@ -25,7 +25,7 @@ export function ProductCard({ product, inCartQty = 0, isLast = false, onAdd }: P
 
   return (
     <>
-      <View style={[styles.row, !isLast && styles.divider]}>
+      <View style={styles.card}>
         <Pressable
           style={styles.previewArea}
           accessibilityRole="button"
@@ -39,12 +39,18 @@ export function ProductCard({ product, inCartQty = 0, isLast = false, onAdd }: P
               accessibilityLabel={product.name}
               style={styles.thumb}
             />
-          ) : null}
+          ) : (
+            <View style={styles.thumbPlaceholder}>
+              <Text style={styles.thumbInitial}>{product.name.slice(0, 1).toUpperCase()}</Text>
+            </View>
+          )}
 
           <View style={styles.info}>
             <View style={styles.topLine}>
               <Text style={styles.name}>{product.name}</Text>
-              <Text style={styles.price}>₱{Number(product.price).toFixed(2)}</Text>
+              <View style={styles.priceBadge}>
+                <Text style={styles.price}>₱{Number(product.price).toFixed(2)}</Text>
+              </View>
             </View>
             {product.description ? (
               <Text style={styles.desc}>{product.description}</Text>
@@ -160,60 +166,81 @@ export function ProductCard({ product, inCartQty = 0, isLast = false, onAdd }: P
 }
 
 const styles = StyleSheet.create({
-  row: {
+  card: {
     backgroundColor: Colors.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: 'hidden',
+    height: '100%',
   },
   previewArea: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     paddingVertical: 18,
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     gap: 14,
-  },
-  divider: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    flex: 1,
   },
   thumb: {
-    width: 64,
-    height: 64,
-    borderRadius: 10,
+    width: 68,
+    height: 68,
+    borderRadius: 14,
     backgroundColor: Colors.primaryTint,
+  },
+  thumbPlaceholder: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: Colors.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbInitial: {
+    fontFamily: Fonts.display,
+    fontSize: 22,
+    fontWeight: '800',
+    color: Colors.primary,
   },
   info: { flex: 1, gap: 6 },
   topLine: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
-    gap: 12,
+    alignItems: 'flex-start',
+    gap: 10,
   },
   name: {
     flex: 1,
     fontFamily: Fonts.display,
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '700',
     color: Colors.text,
-    lineHeight: 24,
+    lineHeight: 23,
+  },
+  priceBadge: {
+    backgroundColor: Colors.primaryTint,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 99,
   },
   price: {
     fontFamily: Fonts.body,
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.accent,
+    fontSize: 14,
+    fontWeight: '800',
+    color: Colors.primary,
   },
   desc: {
     fontFamily: Fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: Colors.muted,
-    maxWidth: 560,
   },
   bottomLine: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 6,
-    gap: 12,
+    marginTop: 8,
+    gap: 10,
   },
   stock: {
     fontFamily: Fonts.body,
@@ -223,9 +250,9 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: Colors.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 99,
     alignItems: 'center',
   },
   buttonAdded: {
@@ -240,7 +267,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontFamily: Fonts.body,
     color: '#FFFFFF',
-    fontWeight: '600',
+    fontWeight: '700',
     fontSize: 13,
   },
   buttonTextAdded: {
@@ -251,7 +278,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 42, 26, 0.65)',
+    backgroundColor: 'rgba(25, 26, 21, 0.58)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -260,7 +287,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 440,
     backgroundColor: Colors.card,
-    borderRadius: 16,
+    borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: Colors.border,
@@ -283,21 +310,21 @@ const styles = StyleSheet.create({
     color: Colors.muted,
   },
   modalBody: {
-    padding: 20,
+    padding: 22,
     gap: 10,
   },
   modalTitle: {
     flex: 1,
     fontFamily: Fonts.display,
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.text,
   },
   modalPrice: {
     fontFamily: Fonts.body,
     fontSize: 18,
-    fontWeight: '700',
-    color: Colors.accent,
+    fontWeight: '800',
+    color: Colors.primary,
   },
   modalDesc: {
     fontFamily: Fonts.body,
@@ -313,9 +340,9 @@ const styles = StyleSheet.create({
   closeBtn: {
     borderWidth: 1,
     borderColor: Colors.border,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 11,
-    borderRadius: 10,
+    borderRadius: 99,
     alignItems: 'center',
   },
   closeBtnText: {
@@ -327,6 +354,6 @@ const styles = StyleSheet.create({
   modalAddBtn: {
     flex: 1,
     paddingVertical: 11,
-    borderRadius: 10,
+    borderRadius: 99,
   },
 });

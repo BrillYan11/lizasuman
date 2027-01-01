@@ -1,29 +1,34 @@
 import { Platform } from 'react-native';
 
 export const Colors = {
-  primary: '#163A24',      // Deep banana-leaf green (12.6:1 on white)
-  primaryDark: '#0F2A1A',  // Darker leaf shade
-  primaryTint: '#E7F0E9',  // Soft young-leaf highlight
-  accent: '#8A450A',       // Dark muscovado sugar (6.4:1 on white, WCAG AA)
-  accentTint: '#FDF3E7',   // Warm muscovado wash
-  background: '#F6F7F2',   // Crisp rice-husk daylight
+  primary: '#167956',      // Vibrant modern emerald (5.4:1 with white, WCAG AA)
+  primaryDark: '#0F5C41',  // Deep emerald for hover/active states
+  primaryTint: '#E9F8F1',  // Soft mint highlight
+  emerald: '#54BD95',      // Signature Biccas mint-emerald for visual accents & arcs
+  mintBg: '#EDF9F4',       // Airy mint wash for hero atmosphere
+  darkCard: '#191A15',     // Deep charcoal card accent
+  accent: '#167956',       // Consistent emerald accent for prices & active badges
+  accentTint: '#E9F8F1',   // Mint wash for badges and notices
+  warmAccent: '#D97706',   // Warm amber for subtle rating/star highlights
+  warmTint: '#FEF3C7',     // Soft amber wash
+  background: '#F9FBFA',   // Crisp modern daylight white-mint canvas
   card: '#FFFFFF',
-  text: '#111C15',         // Deep forest ink (16.5:1 on background)
-  muted: '#4B5D52',        // Palm-stem grey-green (6.4:1 on white, WCAG AA)
-  border: '#DCE3DC',       // Hairline leaf-vein divider
-  disabledText: '#4B5D52',
-  danger: '#B42318',       // 6.0:1 on white
-  dangerTint: '#FEF3F2',
-  success: '#166534',
-  successTint: '#ECFDF3',
+  text: '#191A15',         // Crisp charcoal ink (17.2:1 on white)
+  muted: '#64746E',        // Balanced cool slate-green (4.9:1 on white, WCAG AA)
+  border: '#E4ECE8',       // Soft modern hairline border
+  disabledText: '#5C6B65',
+  danger: '#DC2626',       // Crisp red
+  dangerTint: '#FEF2F2',
+  success: '#167956',
+  successTint: '#E9F8F1',
 };
 
 export const Fonts = {
   display: Platform.select({
-    web: '"Fraunces", Georgia, serif',
-    ios: 'Georgia',
-    android: 'serif',
-    default: 'serif',
+    web: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',
+    ios: 'System',
+    android: 'sans-serif',
+    default: 'sans-serif',
   }),
   body: Platform.select({
     web: '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif',

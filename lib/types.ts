@@ -54,5 +54,8 @@ export interface OrderRecord {
   delivery_address: string;
   delivery_lat: number | null;
   delivery_lng: number | null;
+  rider_lat?: number | null;
+  rider_lng?: number | null;
+  rider_updated_at?: string | null;
   created_at: string;
 }

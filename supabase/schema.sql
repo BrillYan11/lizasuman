@@ -35,8 +35,15 @@ create table if not exists orders (
   delivery_address text not null,
   delivery_lat decimal(9, 6),
   delivery_lng decimal(9, 6),
+  rider_lat decimal(9, 6),
+  rider_lng decimal(9, 6),
+  rider_updated_at timestamp with time zone,
   created_at timestamp with time zone default timezone('utc'::text, now())
 );
+
+alter table orders add column if not exists rider_lat decimal(9, 6);
+alter table orders add column if not exists rider_lng decimal(9, 6);
+alter table orders add column if not exists rider_updated_at timestamp with time zone;
 
 -- 4. ORDER ITEMS TABLE
 create table if not exists order_items (

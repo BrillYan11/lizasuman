@@ -1,7 +1,7 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
-import { Fonts } from '../constants/Colors';
+import { Colors, Fonts } from '../constants/Colors';
 import { useAuth } from '../hooks/useAuth';
 import { getStaffNavAccess } from '../lib/orderLogic';
 
@@ -13,7 +13,7 @@ function BackChevronIcon() {
         height="20"
         viewBox="0 0 24 24"
         fill="none"
-        stroke="#FFFFFF"
+        stroke={Colors.text}
         strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -95,10 +95,10 @@ const styles = StyleSheet.create({
     borderRadius: 99,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    backgroundColor: Colors.primaryTint,
   },
   backFallback: {
-    color: '#FFFFFF',
+    color: Colors.text,
     fontSize: 22,
     lineHeight: 24,
     fontWeight: '600',
@@ -110,14 +110,14 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   pill: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 99,
+    backgroundColor: Colors.primaryTint,
   },
   pillText: {
     fontFamily: Fonts.body,
-    color: '#FFFFFF',
+    color: Colors.primary,
     fontSize: 12,
     fontWeight: '600',
   },

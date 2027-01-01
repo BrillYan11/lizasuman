@@ -2,9 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildGoogleMapsUrl,
+  buildOsmEmbedUrl,
+  buildRiderTrackingMapUrl,
+  calculateDistanceKm,
   describeLocationAccuracy,
+  estimateDeliveryEtaMinutes,
   formatCoordinate,
+  formatDistance,
   formatNominatimAddress,
+  formatUpdatedAgo,
   selectBestPosition,
 } from '../lib/locationHelpers.ts';
 
@@ -75,4 +81,30 @@ test('formatNominatimAddress builds deduplicated Philippine-friendly addresses',
     'Fallback Display Name'
   );
   assert.equal(formatNominatimAddress(null, '   '), null);
+});
+
+test('delivery tracking distance, ETA, relative time, and map URLs', () => {
+  // ~1.1 km between two points in Makati
+  const km = calculateDistanceKm(14.5547, 121.0244, 14.5647, 121.0244);
+  assert.ok(km > 1.0 && km < 1.2);
+  assert.equal(formatDistance(0.35), '350 m');
+  assert.equal(formatDistance(1.42), '1.4 km');
+  assert.equal(estimateDeliveryEtaMinutes(1.5, 20), 5);
+  assert.equal(estimateDeliveryEtaMinutes(0.1, 20), 2);
+
+  const routeUrl = buildRiderTrackingMapUrl(14.5547, 121.0244, 14.5647, 121.03);
+  assert.ok(routeUrl.includes('origin=14.554700,121.024400'));
+  assert.ok(routeUrl.includes('destination=14.564700,121.030000'));
+
+  const addrUrl = buildRiderTrackingMapUrl(14.5547, 121.0244, null, null, '123 Rizal St');
+  assert.ok(addrUrl.includes('destination=123%20Rizal%20St'));
+
+  const osmUrl = buildOsmEmbedUrl(14.5547, 121.0244);
+  assert.ok(osmUrl.includes('openstreetmap.org/export/embed.html'));
+  assert.ok(osmUrl.includes('marker=14.554700%2C121.024400'));
+
+  const now = Date.parse('2027-01-01T00:05:00.000Z');
+  assert.equal(formatUpdatedAgo('2027-01-01T00:04:55.000Z', now), 'Just now');
+  assert.equal(formatUpdatedAgo('2027-01-01T00:04:30.000Z', now), '30s ago');
+  assert.equal(formatUpdatedAgo('2027-01-01T00:02:00.000Z', now), '3m ago');
 });
